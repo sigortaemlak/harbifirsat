@@ -23,9 +23,10 @@ export default function RootLayout({
       </head>
       <body className="antialiased bg-slate-50 text-slate-900">
         {children}
-        (905523111112)        
+            
          <a
-          href="https://wa.me."
+                    href={`https://wa.me{"905523111112"}`}
+
           target="_blank"
           rel="noopener noreferrer"
           aria-label="WhatsApp Destek"

@@ -4,6 +4,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "HarbiFırsat | Türkiye'nin En Sıcak İndirim ve Fırsat Vitrini",
   description: "Stoklu mağaza ürünleri ve pazaryeri fırsatları tek adreste.",
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({
@@ -16,7 +20,7 @@ export default function RootLayout({
       <head>
         <script src="https://tailwindcss.com"></script>
       </head>
-      <body className="antialiased bg-gray-50 text-gray-900">
+      <body className="antialiased bg-slate-50 text-slate-900">
         {children}
       </body>
     </html>

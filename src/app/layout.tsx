@@ -23,6 +23,17 @@ export default function RootLayout({
       </head>
       <body className="antialiased bg-slate-50 text-slate-900">
         {children}
+        (905523111112)        
+         <a
+          href="https://wa.me."
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="WhatsApp Destek"
+          className="fixed bottom-5 right-5 z-40 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 rounded-full shadow-lg font-bold text-sm transition"
+        >
+          <span>WhatsApp Destek</span>
+        </a>
+
       </body>
     </html>
   );

@@ -3,6 +3,17 @@ import { ExternalLink, ArrowLeft, ShieldCheck, Truck, Tag } from 'lucide-react';
 import { notFound } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { data: product } = await supabase.from('products').select('title, description, price, image_url').eq('id', id).single();
+  if (!product) return { title: 'Ürün Bulunamadı | HarbiFırsat' };
+  return {
+    title: `${product.title} - ${Number(product.price).toLocaleString('tr-TR')} ₺ | HarbiFırsat`,
+    description: product.description || `${product.title} en uygun fırsat fiyatıyla HarbiFırsat'ta!`,
+    openGraph: { images: product.image_url ? [product.image_url] : [] },
+  };
+}
+
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

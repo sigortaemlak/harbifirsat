@@ -18,7 +18,8 @@ export default function RootLayout({
   return (
     <html lang="tr">
       <head>
-        <script src="https://tailwindcss.com"></script>
+                <script src="https://tailwindcss.com"></script>
+
       </head>
       <body className="antialiased bg-slate-50 text-slate-900">
         {children}

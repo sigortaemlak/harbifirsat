@@ -67,6 +67,9 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
                     <a href="/" className="flex items-center gap-2">
             <img src="/logo.png" alt="HarbiFırsat Logo" className="h-10 w-auto object-contain" />
           </a>
+                    <a href="/" className="flex items-center gap-2">
+            <img src="/logo.png" alt="HarbiFırsat Logo" style={{ height: '48px', width: 'auto' }} className="object-contain" />
+          </a>
           <div className="flex-1 max-w-md relative">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
             <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}

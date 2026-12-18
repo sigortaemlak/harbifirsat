@@ -13,6 +13,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="tr">
+      <head>
+        <script src="https://tailwindcss.com"></script>
+      </head>
       <body className="antialiased bg-gray-50 text-gray-900">
         {children}
       </body>

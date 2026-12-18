@@ -64,9 +64,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
     <div className="min-h-screen bg-gray-50 text-gray-900 flex flex-col">
       <header className="bg-white border-b sticky top-0 z-20 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
-                    <a href="/" className="flex items-center gap-2">
-            <img src="/logo.png" alt="HarbiFırsat Logo" className="h-10 w-auto object-contain" />
-          </a>
+        
                     <a href="/" className="flex items-center gap-2">
             <img src="/logo.png" alt="HarbiFırsat Logo" style={{ height: '48px', width: 'auto' }} className="object-contain" />
           </a>

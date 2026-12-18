@@ -91,7 +91,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
       </header>
 
       <section className="bg-gradient-to-r from-orange-600 to-amber-500 text-white py-8 px-4 text-center">
-        <h1 className="text-2xl md:text-4xl font-extrabold">Türkiye&apos;nin En Sıcak İndirim ve Fırsat Vitrini</h1>
+        <h1 className="text-2xl md:text-4xl font-extrabold">Türkiye'nin En Sıcak İndirim ve Fırsat Vitrini</h1>
         <p className="text-orange-100 text-sm md:text-base mt-1">Stoklu mağaza ürünlerini güvenle satın alın veya dev pazaryerlerindeki kampanyaları yakalayın.</p>
       </section>
 

@@ -25,7 +25,7 @@ export default function RootLayout({
         {children}
             
          <a
-                    href={`https://wa.me{"905523111112"}`}
+                    href="https://wa.me"
 
           target="_blank"
           rel="noopener noreferrer"

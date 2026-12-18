@@ -2,7 +2,7 @@ export default function SozlesmelerPage() {
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-10 text-gray-800 bg-white my-8 rounded-xl shadow-sm border">
       <div className="flex justify-between items-center border-b pb-4">
-        <h1 className="text-2xl font-bold text-orange-600">Yasal Bilgilendirme ve Sözleşmeler</h1>
+        <h1 className="text-2xl font-bold text-red-600">Yasal Bilgilendirme ve Sözleşmeler</h1>
         <a href="/" className="text-sm text-blue-600 hover:underline">← Ana Sayfaya Dön</a>
       </div>
 

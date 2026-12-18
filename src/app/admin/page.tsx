@@ -77,7 +77,7 @@ export default function AdminPage() {
   return (
     <div className="max-w-3xl mx-auto p-6 space-y-8 text-gray-800">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-orange-600">HarbiFırsat Yönetim Paneli</h1>
+        <h1 className="text-2xl font-bold text-red-600">HarbiFırsat Yönetim Paneli</h1>
         <a href="/" className="text-sm text-blue-600 hover:underline">← Vitrine Dön</a>
       </div>
 
@@ -106,7 +106,7 @@ export default function AdminPage() {
         {form.product_type === 'AFFILIATE' && (
           <input required placeholder="Affiliate Yönlendirme Linki (https://...)" value={form.affiliate_url} onChange={(e) => setForm({ ...form, affiliate_url: e.target.value })} className="w-full p-2 border rounded" />
         )}
-        <button type="submit" className="w-full bg-orange-600 text-white py-2.5 rounded-lg font-bold hover:bg-orange-700">Ürünü Yayına Al</button>
+        <button type="submit" className="w-full bg-red-600 text-white py-2.5 rounded-lg font-bold hover:bg-red-700">Ürünü Yayına Al</button>
       </form>
 
       <form onSubmit={handleXmlImport} className="bg-white p-6 rounded-xl shadow border space-y-4">

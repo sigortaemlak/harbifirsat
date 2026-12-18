@@ -71,7 +71,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
           <a href="/" className="flex items-center gap-3">
             <img src="/logo.png" alt="HarbiFırsat" style={{ height: '46px', width: 'auto' }} className="object-contain" />
             <span className="text-xl font-black tracking-tight text-slate-900 hidden sm:inline">
-              harbi<span className="text-orange-600">fırsat</span>
+              harbi<span className="text-red-600">fırsat</span>
             </span>
           </a>
 
@@ -83,10 +83,10 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
           </div>
 
           <button onClick={() => setIsCartOpen(true)}
-            className="flex items-center gap-2.5 bg-orange-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-orange-700 shadow-sm">
+            className="flex items-center gap-2.5 bg-red-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-red-700 shadow-sm">
             <ShoppingBag className="w-4 h-4" />
             <span>Sepetim</span>
-            <span className="bg-white text-orange-600 text-xs font-extrabold px-2 py-0.5 rounded-full">
+            <span className="bg-white text-red-600 text-xs font-extrabold px-2 py-0.5 rounded-full">
               {cart.reduce((s, i) => s + i.qty, 0)}
             </span>
           </button>
@@ -96,7 +96,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
           {categories.map((cat) => (
             <button key={cat} onClick={() => setSelectedCategory(cat)}
               className={`px-4 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${
-                selectedCategory === cat ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-orange-50'
+                selectedCategory === cat ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-red-50'
               }`}>
               {cat}
             </button>
@@ -104,13 +104,13 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
         </div>
       </header>
 
-      <section className="bg-gradient-to-br from-orange-600 via-orange-500 to-amber-500 text-white py-12 px-4">
+      <section className="bg-gradient-to-br from-red-600 via-red-500 to-rose-500 text-white py-12 px-4">
         <div className="max-w-5xl mx-auto text-center space-y-4">
           <span className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-bold px-3.5 py-1 rounded-full">
             <Zap className="w-3.5 h-3.5" /> ANLIK FİYAT DÜŞÜŞLERİ & STOKLU FIRSATLAR
           </span>
           <h1 className="text-3xl md:text-5xl font-black tracking-tight">Gerçek İndirimleri Yakala, Fırsatı Kaçırma!</h1>
-          <p className="text-orange-50 text-sm md:text-lg max-w-2xl mx-auto font-medium">
+          <p className="text-red-50 text-sm md:text-lg max-w-2xl mx-auto font-medium">
             Mağazamıza özel stoklu ürünleri güvenli ödeme ile hemen sipariş verin veya büyük pazaryerlerindeki kampanyalara tek tıkla ulaşın.
           </p>
         </div>
@@ -119,7 +119,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
       <div className="bg-white border-b border-slate-200 py-4 px-4">
         <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4 text-center text-xs font-bold text-slate-700">
           <div className="flex items-center justify-center gap-2"><ShieldCheck className="w-5 h-5 text-emerald-600" /> 256-Bit SSL Güvenli Ödeme</div>
-          <div className="flex items-center justify-center gap-2"><Tag className="w-5 h-5 text-orange-600" /> Editör Onaylı Gerçek İndirimler</div>
+          <div className="flex items-center justify-center gap-2"><Tag className="w-5 h-5 text-red-600" /> Editör Onaylı Gerçek İndirimler</div>
           <div className="flex items-center justify-center gap-2"><Truck className="w-5 h-5 text-blue-600" /> Hızlı Kargo & Kolay İade</div>
         </div>
       </div>
@@ -146,7 +146,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
                       <img src={item.image_url || '/logo.png'} alt={item.title} className="max-h-full object-contain" />
                     </div>
                     <div className="p-4 space-y-1.5">
-                      <span className="text-[11px] font-bold text-orange-600 uppercase">{item.category}</span>
+                      <span className="text-[11px] font-bold text-red-600 uppercase">{item.category}</span>
                       <h2 className="font-bold text-slate-800 line-clamp-2 text-sm">{item.title}</h2>
                     </div>
                   </div>
@@ -160,7 +160,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
                         Fırsata Git <ExternalLink className="w-4 h-4" />
                       </a>
                     ) : (
-                      <button onClick={() => addToCart(item)} className="w-full flex items-center justify-center gap-2 bg-orange-600 text-white py-2.5 rounded-xl text-sm font-bold hover:bg-orange-700">
+                      <button onClick={() => addToCart(item)} className="w-full flex items-center justify-center gap-2 bg-red-600 text-white py-2.5 rounded-xl text-sm font-bold hover:bg-red-700">
                         <ShoppingBag className="w-4 h-4" /> Sepete Ekle
                       </button>
                     )}
@@ -199,7 +199,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
                 <form onSubmit={handleCheckout} className="space-y-3 border-t pt-4">
                   <div className="flex justify-between font-bold text-lg">
                     <span>Toplam:</span>
-                    <span className="text-orange-600">{totalAmount.toLocaleString('tr-TR')} ₺</span>
+                    <span className="text-red-600">{totalAmount.toLocaleString('tr-TR')} ₺</span>
                   </div>
                   <input required placeholder="Adınız Soyadınız" value={checkoutForm.name} onChange={(e) => setCheckoutForm({ ...checkoutForm, name: e.target.value })} className="w-full p-2.5 border rounded-xl text-sm" />
                   <input required type="email" placeholder="E-posta" value={checkoutForm.email} onChange={(e) => setCheckoutForm({ ...checkoutForm, email: e.target.value })} className="w-full p-2.5 border rounded-xl text-sm" />
@@ -215,9 +215,9 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
 
       <footer className="bg-white border-t border-slate-200 mt-16 py-8 px-4 text-center text-sm text-slate-500 space-y-3">
         <div className="flex flex-wrap justify-center gap-6 font-medium text-slate-600">
-          <a href="/sozlesmeler#mesafeli-satis" className="hover:text-orange-600">Mesafeli Satış Sözleşmesi</a>
-          <a href="/sozlesmeler#iptal-iade" className="hover:text-orange-600">İptal ve İade Koşulları</a>
-          <a href="/sozlesmeler#kvkk" className="hover:text-orange-600">Gizlilik ve KVKK</a>
+          <a href="/sozlesmeler#mesafeli-satis" className="hover:text-red-600">Mesafeli Satış Sözleşmesi</a>
+          <a href="/sozlesmeler#iptal-iade" className="hover:text-red-600">İptal ve İade Koşulları</a>
+          <a href="/sozlesmeler#kvkk" className="hover:text-red-600">Gizlilik ve KVKK</a>
         </div>
         <p className="text-xs text-slate-400">HarbiFırsat.com, kendi stoklu ürünlerinin yanı sıra önde gelen pazaryerlerindeki kampanyaları listeleyen hibrit fırsat platformudur.</p>
         <p>© 2026 harbifirsat.com — Tüm Hakları Saklıdır.</p>

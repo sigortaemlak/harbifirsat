@@ -143,11 +143,11 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
                       <span className={`absolute top-3 right-3 text-[11px] font-bold px-2.5 py-1 rounded-lg ${item.product_type === 'AFFILIATE' ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700'}`}>
                         {item.product_type === 'AFFILIATE' ? 'Pazaryeri Fırsatı' : 'HarbiFırsat Stok'}
                       </span>
-                      <img src={item.image_url || '/logo.png'} alt={item.title} className="max-h-full object-contain" />
+                      <a href={`/urun/${item.id}`}><img src={item.image_url || '/logo.png'} alt={item.title} className="max-h-full object-contain" /></a>
                     </div>
                     <div className="p-4 space-y-1.5">
                       <span className="text-[11px] font-bold text-red-600 uppercase">{item.category}</span>
-                      <h2 className="font-bold text-slate-800 line-clamp-2 text-sm">{item.title}</h2>
+                      <a href={`/urun/${item.id}`}><h2 className="font-bold text-slate-800 hover:text-red-600 line-clamp-2 text-sm">{item.title}</h2></a>
                     </div>
                   </div>
                   <div className="p-4 pt-0 space-y-3">

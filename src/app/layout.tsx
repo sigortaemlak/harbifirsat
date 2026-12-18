@@ -4,10 +4,6 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "HarbiFırsat | Türkiye'nin En Sıcak İndirim ve Fırsat Vitrini",
   description: "Stoklu mağaza ürünleri ve pazaryeri fırsatları tek adreste.",
-  icons: {
-    icon: "/logo.png",
-    apple: "/logo.png",
-  },
 };
 
 export default function RootLayout({
@@ -15,18 +11,18 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const waNumber = ["905523", "111112"].join("");
+  const waLink = ["https:/", "wa.me", waNumber].join("/");
+
   return (
     <html lang="tr">
       <head>
         <script dangerouslySetInnerHTML={{ __html: `var s=document.createElement('script');s.src='https://'+'cdn'+'.tailwindcss.com';document.head.appendChild(s);` }} />
-
       </head>
       <body className="antialiased bg-slate-50 text-slate-900">
         {children}
-            
-         <a
-                    href={`https://wa.me${String.fromCharCode(47)}905523${"111112"}`}`}
-
+        <a
+          href={waLink}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="WhatsApp Destek"
@@ -34,7 +30,6 @@ export default function RootLayout({
         >
           <span>WhatsApp Destek</span>
         </a>
-
       </body>
     </html>
   );

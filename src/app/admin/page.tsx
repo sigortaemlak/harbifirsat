@@ -98,17 +98,23 @@ export default function AdminPage() {
       return;
     }
     setStatus('🤖 İçerik & Sosyal Medya Ajanı açıklama ve Instagram metni hazırlıyor...');
-    const res = await fetch('/api/agents/enrich', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...form, password }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      setForm({ ...form, description: data.seo_description, social_caption: data.social_caption });
-      setStatus('✅ Ajan SEO açıklamasını ve sosyal medya metnini hazırladı!');
-      loadDashboard();
-    } else setStatus(`❌ Hata: ${data.error}`);
+    try {
+      const res = await fetch('/api/agents/enrich', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...form, password }),
+      });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { throw new Error(`Sunucu Yanıtı (${res.status}): ${text.slice(0, 120)}`); }
+      if (data.success) {
+        setForm({ ...form, description: data.seo_description, social_caption: data.social_caption });
+        setStatus('✅ Ajan SEO açıklamasını ve sosyal medya metnini hazırladı!');
+        loadDashboard();
+      } else setStatus(`❌ Hata: ${data.error}`);
+    } catch (err: any) {
+      setStatus(`❌ Bağlantı Hatası: ${err.message}`);
+    }
   };
 
   const handleSingleSubmit = async (e: React.FormEvent) => {

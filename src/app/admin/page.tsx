@@ -23,6 +23,7 @@ export default function AdminPage() {
     category: 'Elektronik', product_type: 'AFFILIATE', affiliate_url: '', description: '', social_caption: '', stock: '10'
   });
   const [feedForm, setFeedForm] = useState({ supplierName: '', xmlUrl: '', profitMargin: '25' });
+  const [scoutUrl, setScoutUrl] = useState('');
 
   const loadDashboard = async (pwd = password) => {
     const res = await fetch(`/api/admin/products?password=${encodeURIComponent(pwd)}`);
@@ -69,6 +70,24 @@ export default function AdminPage() {
     const data = await res.json();
     if (data.success) {
       setStatus(`✅ Paylaşım tamamlandı! Gönderilen kanallar: ${data.channels.join(', ')}`);
+      loadDashboard();
+    } else setStatus(`❌ Hata: ${data.error}`);
+  };
+
+  
+  const handleRunScout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus("🕵️ Fırsat Avcısı Ajanı kaynağı tarıyor ve fırsatları analiz ediyor...");
+    const res = await fetch("/api/agents/scout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ feedUrl: scoutUrl, password }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      setStatus(`✅ Fırsat Avcısı ${data.added} yeni fırsatı "ONAY BEKLİYOR" havuzuna ekledi! Ürünler sekmesinden onaylayabilirsiniz.`);
+      setScoutUrl("");
+      setActiveTab("products");
       loadDashboard();
     } else setStatus(`❌ Hata: ${data.error}`);
   };
@@ -196,6 +215,7 @@ export default function AdminPage() {
         <button onClick={() => setActiveTab('xml')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'xml' ? 'bg-red-600 text-white' : 'bg-white border'}`}>XML Tedarikçileri ({feeds.length})</button>
         <button onClick={() => setActiveTab('orders')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'orders' ? 'bg-red-600 text-white' : 'bg-white border'}`}>Siparişler ({orders.length})</button>
         <button onClick={() => setActiveTab('social')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'social' ? 'bg-emerald-600 text-white' : 'bg-white border'}`}>📢 Sosyal Medya Ayarları</button>
+        <button onClick={() => setActiveTab('scout' as any)} className={`px-4 py-2 rounded-xl text-sm font-bold ${(activeTab as string) === 'scout' ? 'bg-amber-600 text-white' : 'bg-white border'}`}>🕵️ Fırsat Avcısı</button>
         <button onClick={() => setActiveTab('agents')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'agents' ? 'bg-slate-900 text-white' : 'bg-white border'}`}>🤖 YZ Ekibi & CEO Raporu</button>
       </div>
 
@@ -346,6 +366,21 @@ export default function AdminPage() {
             ))
           )}
         </div>
+      )}
+
+      
+      {(activeTab as string) === "scout" && (
+        <form onSubmit={handleRunScout} className="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+          <h2 className="text-lg font-bold">🕵️ Fırsat Avcısı Ajanı (Otomatik Kampanya & RSS/XML Tarayıcı)</h2>
+          <p className="text-xs text-slate-500">
+            Herhangi bir fırsat/kampanya RSS veya XML besleme adresini girin. Fırsat Avcısı ürünleri inceler, Gemini AI ile Türkçe başlık/açıklama/sosyal medya metni hazırlar ve <strong>Ürünler &amp; Afiş Stüdyosu</strong> sekmesine <strong>ONAY BEKLİYOR</strong> etiketiyle düşürür.
+          </p>
+          <input required placeholder="Taranacak RSS veya XML Fırsat Linki (https://...)" value={scoutUrl}
+            onChange={(e) => setScoutUrl(e.target.value)} className="w-full p-2.5 border rounded-xl text-sm" />
+          <button type="submit" className="w-full bg-amber-600 text-white py-3 rounded-xl font-bold hover:bg-amber-700">
+            🕵️ Ajanı Göreve Gönder ve Fırsatları Topla
+          </button>
+        </form>
       )}
 
       {activeTab === 'agents' && (

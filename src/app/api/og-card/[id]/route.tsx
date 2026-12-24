@@ -3,6 +3,15 @@ import { supabase } from '@/lib/supabase';
 
 export const runtime = 'edge';
 
+function arrayBufferToBase64(buffer: ArrayBuffer) {
+  let binary = '';
+  const bytes = new Uint8Array(buffer);
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
@@ -17,13 +26,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     }
 
     const origin = new URL(req.url).origin;
-    let safeImageSrc: string | ArrayBuffer = `${origin}/logo.png`;
+    let imgDataUrl = `${origin}/logo.png`;
 
     if (product.image_url) {
       try {
         const imgRes = await fetch(product.image_url);
         if (imgRes.ok) {
-          safeImageSrc = await imgRes.arrayBuffer();
+          const contentType = imgRes.headers.get('content-type') || 'image/png';
+          const buf = await imgRes.arrayBuffer();
+          imgDataUrl = `data:${contentType};base64,${arrayBufferToBase64(buf)}`;
         }
       } catch {}
     }
@@ -69,7 +80,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
               border: '2px solid #e2e8f0',
             }}
           >
-            <img src={safeImageSrc as any} style={{ maxHeight: '450px', maxWidth: '880px', objectFit: 'contain' }} />
+            <img src={imgDataUrl} style={{ maxHeight: '450px', maxWidth: '880px', objectFit: 'contain' }} />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', backgroundColor: 'white', padding: '36px', borderRadius: '32px', border: '2px solid #e2e8f0' }}>

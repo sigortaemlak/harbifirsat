@@ -19,6 +19,40 @@ function attachAffiliateTag(rawUrl: string, amazonTag?: string | null, affiliate
   }
 }
 
+async function findRealProductImage(keyword: string, fallbackUrl: string): Promise<string> {
+  try {
+    const amzHost = ['www', 'amazon', 'com', 'tr'].join('.');
+    const searchUrl = `https://${amzHost}/s?k=${encodeURIComponent(keyword)}`;
+    const res = await fetch(searchUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept-Language': 'tr-TR,tr;q=0.9',
+      },
+    });
+    if (res.ok) {
+      const html = await res.text();
+      const match = html.match(/https:\/\/m\.media-amazon\.com\/images\/I\/[A-Za-z0-9._%-]+\.(?:jpg|jpeg|png)/i);
+      if (match && match[0]) {
+        return match[0].replace(/\._AC_[A-Za-z0-9_,]+_\./, '._AC_SL1000_.');
+      }
+    }
+  } catch {}
+
+  try {
+    const bingHost = ['www', 'bing', 'com'].join('.');
+    const bRes = await fetch(`https://${bingHost}/images/search?q=${encodeURIComponent(keyword + ' ürün fotoğrafı')}`, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+    });
+    if (bRes.ok) {
+      const bHtml = await bRes.text();
+      const m = bHtml.match(/murl&quot;:&quot;(https:\/\/[^&]+\.(?:jpg|jpeg|png))/i);
+      if (m && m[1]) return m[1];
+    }
+  } catch {}
+
+  return fallbackUrl;
+}
+
 export async function GET(req: Request) {
   try {
     const origin = new URL(req.url).origin;
@@ -40,7 +74,6 @@ export async function GET(req: Request) {
     const parser = new XMLParser({ ignoreAttributes: false });
     let totalAdded = 0;
 
-    // 1. Eğer kullanıcının eklediği özel XML/RSS ürün beslemeleri varsa önce onları tara
     if (dbSources && dbSources.length > 0) {
       for (const src of dbSources) {
         try {
@@ -66,7 +99,10 @@ export async function GET(req: Request) {
             if (existing) continue;
 
             const rawDesc = String(item.description || item.summary || item.aciklama || '').replace(/<[^>]*>?/gm, '').slice(0, 500);
-            const imageUrl = String(item['media:content']?.['@_url'] || item.enclosure?.['@_url'] || item.resim || item.image || `${origin}/logo.png`);
+            let imageUrl = String(item['media:content']?.['@_url'] || item.enclosure?.['@_url'] || item.resim || item.image || '');
+            if (!imageUrl || imageUrl.includes('logo.png')) {
+              imageUrl = await findRealProductImage(rawTitle, `${origin}/logo.png`);
+            }
             const price = parseFloat(String(item.fiyat || item.price || 0).replace(',', '.')) || 499;
             const originalPrice = Number((price * 1.25).toFixed(2));
 
@@ -91,13 +127,12 @@ export async function GET(req: Request) {
       }
     }
 
-    // 2. Amazon Türkiye Çok Satan & Popüler Fırsat Ürünleri Ajanı (Gemini AI destekli gerçek ürün seçici)
     if (totalAdded === 0 && apiKey) {
       const domain = ['generativelanguage', 'googleapis', 'com'].join('.');
       const url = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
 
       const prompt = `Sen HarbiFırsat.com Kıdemli E-Ticaret Ürün Avcısısın.
-Görevin: Haber değil, doğrudan Türkiye'de en çok satan ve indirim kovalanan SOMUT, GERÇEK MARKA-MODEL alışveriş ürünleri önermek (Örn: Philips Airfryer, Apple AirPods, Stanley Termos, Roborock Robot Süpürge, Dyson Süpürge, Nespresso Kahve Makinesi, JBL Kulaklık, Xiaomi Akıllı Saat vb.).
+Görevin: Doğrudan Türkiye'de en çok satan ve indirim kovalanan SOMUT, GERÇEK MARKA-MODEL alışveriş ürünleri önermek (Örn: Philips Airfryer, Apple AirPods, Stanley Termos, Roborock Robot Süpürge, Dyson Süpürge, Nespresso Kahve Makinesi, JBL Kulaklık, Xiaomi Akıllı Saat vb.).
 
 Bana 6 adet birbirinden farklı kategorilerde (Elektronik, Küçük Ev Aletleri, Ev & Yaşam, Kişisel Bakım) en çok satan popüler ürün listesi üret. Sadece geçerli bir JSON dizisi döndür:
 [
@@ -137,8 +172,9 @@ Bana 6 adet birbirinden farklı kategorilerde (Elektronik, Küçük Ev Aletleri,
 
         if (existing) continue;
 
-        const kw = encodeURIComponent(item.search_keyword || item.title);
-        const affiliateLink = `https://${amzHost}/s?k=${kw}&tag=${amazonTag}`;
+        const kw = item.search_keyword || item.title;
+        const affiliateLink = `https://${amzHost}/s?k=${encodeURIComponent(kw)}&tag=${amazonTag}`;
+        const realImageUrl = await findRealProductImage(kw, `${origin}/logo.png`);
 
         const { error } = await supabaseAdmin.from('products').insert([{
           title: String(item.title).slice(0, 140),
@@ -146,7 +182,7 @@ Bana 6 adet birbirinden farklı kategorilerde (Elektronik, Küçük Ev Aletleri,
           social_caption: item.social_caption || `🔥 ${item.title}\n#harbifırsat #indirim`,
           price: Number(item.price),
           original_price: Number(item.original_price) > Number(item.price) ? Number(item.original_price) : Number((Number(item.price) * 1.25).toFixed(2)),
-          image_url: `${origin}/logo.png`,
+          image_url: realImageUrl,
           category: item.category || 'Günün Fırsatı',
           product_type: 'AFFILIATE',
           affiliate_url: affiliateLink,
@@ -161,7 +197,7 @@ Bana 6 adet birbirinden farklı kategorilerde (Elektronik, Küçük Ev Aletleri,
 
     await supabaseAdmin.from('agent_logs').insert([{
       agent_name: 'Fırsat Avcısı Ajanı',
-      action_summary: `Popüler ürün taraması tamamlandı: ${totalAdded} adet gerçek ürün "${amazonTag}" komisyon linkiyle onay havuzuna eklendi.`,
+      action_summary: `Popüler ürün taraması tamamlandı: ${totalAdded} adet gerçek fotoğraflı ürün "${amazonTag}" komisyon linkiyle onay havuzuna eklendi.`,
       items_processed: totalAdded,
     }]);
 

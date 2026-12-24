@@ -8,6 +8,7 @@ export default async function HomePage() {
     .from('products')
     .select('*')
     .eq('is_active', true)
+    .eq('approval_status', 'APPROVED')
     .order('created_at', { ascending: false });
 
   return <Storefront initialProducts={products || []} />;

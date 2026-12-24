@@ -1,5 +1,5 @@
-import * as XLSX from "xlsx";
 'use client';
+import * as XLSX from "xlsx";
 import { useState } from 'react';
 
 export default function AdminPage() {

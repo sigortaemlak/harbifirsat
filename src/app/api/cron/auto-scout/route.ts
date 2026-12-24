@@ -19,25 +19,54 @@ function attachAffiliateTag(rawUrl: string, amazonTag?: string | null, affiliate
   }
 }
 
-async function findRealProductImage(keyword: string, fallbackUrl: string): Promise<string> {
+async function isImageValid(url: string): Promise<boolean> {
   try {
-    const ddgHost = ["duckduckgo", "com"].join(".");
-    const tokRes = await fetch(`https://${ddgHost}/?q=${encodeURIComponent(keyword)}&iax=images&ia=images`, {
-      headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36" }
+    const r = await fetch(url, { method: "GET", headers: { "User-Agent": "Mozilla/5.0" } });
+    const ct = r.headers.get("content-type") || "";
+    return r.ok && (ct.includes("image/jpeg") || ct.includes("image/png") || ct.includes("image/jpg"));
+  } catch {
+    return false;
+  }
+}
+
+async function findRealProductImage(keyword: string, fallbackUrl: string): Promise<string> {
+  const candidates: string[] = [];
+
+  try {
+    const amzHost = ["www", "amazon", "com", "tr"].join(".");
+    const res = await fetch(`https://${amzHost}/s?k=${encodeURIComponent(keyword)}`, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "tr-TR,tr;q=0.9",
+      },
     });
-    const tokHtml = await tokRes.text();
-    const vqdMatch = tokHtml.match(/vqd=([0-9-]+)/) || tokHtml.match(/vqd="([^"]+)"/);
-    if (vqdMatch && vqdMatch[1]) {
-      const apiRes = await fetch(`https://${ddgHost}/i.js?l=tr-tr&o=json&q=${encodeURIComponent(keyword)}&vqd=${vqdMatch[1]}&f=,,,,,&p=1`, {
-        headers: { "User-Agent": "Mozilla/5.0", "Referer": `https://${ddgHost}/` }
-      });
-      if (apiRes.ok) {
-        const data = await apiRes.json();
-        const valid = (data.results || []).find((r: any) => r.image && (r.image.endsWith(".jpg") || r.image.endsWith(".jpeg") || r.image.endsWith(".png")) && r.image.startsWith("https://"));
-        if (valid) return valid.image;
+    if (res.ok) {
+      const html = await res.text();
+      const matches = html.match(/https:\/\/m\.media-amazon\.com\/images\/I\/[A-Za-z0-9._%-]+\.(?:jpg|jpeg|png)/gi) || [];
+      for (const m of matches.slice(0, 4)) {
+        candidates.push(m.replace(/\._AC_[A-Za-z0-9_,]+_\./, "._AC_SL800_."));
+        candidates.push(m);
       }
     }
   } catch {}
+
+  try {
+    const bingHost = ["www", "bing", "com"].join(".");
+    const bRes = await fetch(`https://${bingHost}/images/search?q=${encodeURIComponent(keyword)}`, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" },
+    });
+    if (bRes.ok) {
+      const bHtml = await bRes.text();
+      const murls = [...bHtml.matchAll(/murl&quot;:&quot;(https:\/\/[^&]+\.(?:jpg|jpeg|png))/gi)].map(x => x[1]);
+      const thUrls = bHtml.match(/https:\/\/(?:tse[1-4]\.mm|th)\.bing\.net\/th[^"&\s]+/gi) || [];
+      candidates.push(...murls.slice(0, 4), ...thUrls.slice(0, 4));
+    }
+  } catch {}
+
+  for (const url of candidates) {
+    if (await isImageValid(url)) return url;
+  }
+
   return fallbackUrl;
 }
 

@@ -10,53 +10,86 @@ export async function POST(req: Request) {
 
     const items = body.items;
     if (!Array.isArray(items) || items.length === 0) {
-      return NextResponse.json({ error: 'Excel dosyasında geçerli ürün satırı bulunamadı.' }, { status: 400 });
+      return NextResponse.json({ error: 'Excel dosyasında satır bulunamadı.' }, { status: 400 });
     }
 
     const supabaseAdmin = getAdminSupabase();
-    const formatted = items.map((row: any, idx: number) => {
-      const title = String(
-        row['Ürün Adı'] || row['Urun Adi'] || row['Ürün Başlığı'] || row['Başlık'] || row.title || row.name || `Mağaza Ürünü ${idx + 1}`
+
+    // Barkod / Model Kodu bazlı birleştirme haritası (Trendyol ve Hepsiburada ayrı dosyaları için)
+    const mergedMap = new Map<string, any>();
+
+    items.forEach((row: any, idx: number) => {
+      const barcode = String(
+        row['Barkod'] || row['Satıcı Stok Kodu'] || row['Hepsiburada SKU'] || row['Model Kodu'] || row['Stok Kodu'] || `row-${idx}`
       ).trim();
 
-      const rawPrice = String(
-        row['Trendyol\'da Satılacak Fiyat (KDV Dahil)'] || row['Satış Fiyatı'] || row['Trendyol Satış Fiyatı'] || row['Fiyat'] || row.price || '0'
-      ).replace(',', '.');
-      const price = parseFloat(rawPrice.replace(/[^0-9.]/g, '')) || 0;
+      const existing = mergedMap.get(barcode) || {};
+      mergedMap.set(barcode, { ...existing, ...row });
+    });
 
-      const rawOldPrice = String(
-        row['Piyasa Satış Fiyatı (KDV Dahil)'] || row['Piyasa Satış Fiyatı'] || row['Liste Fiyatı'] || row.original_price || ''
-      ).replace(',', '.');
-      const originalPrice = parseFloat(rawOldPrice.replace(/[^0-9.]/g, '')) || (price > 0 ? Number((price * 1.15).toFixed(2)) : null);
+    const mergedRows = Array.from(mergedMap.values());
 
-      const imageUrl = String(
-        row['Görsel 1'] || row['Görsel Linki'] || row['Görsel'] || row['Resim'] || row.image_url || 'https://harbifirsat.com'
-      ).trim();
+    const formatted = mergedRows.map((row: any, idx: number) => {
+      // Dinamik sütun yakalayıcı (fiyat ve başlık içeren tüm sütunları tarar)
+      let foundTitle = '';
+      let foundPrice = 0;
+      let foundOldPrice = 0;
+      let foundImage = '';
+      let foundCategory = '';
+      let foundStock = 10;
+      let foundDesc = '';
 
-      const category = String(
-        row['Kategori İsmi'] || row['Kategori'] || row['Ana Kategori'] || row.category || 'Mağaza Ürünleri'
-      ).trim();
+      for (const [key, val] of Object.entries(row)) {
+        const k = key.toLowerCase();
+        const v = String(val ?? '').trim();
+        if (!v) continue;
 
-      const stock = Number(row['Ürün Stok Adedi'] || row['Stok Adedi'] || row['Stok'] || row.stock || 10);
-      const description = String(row['Ürün Açıklaması'] || row['Açıklama'] || row.description || '').trim();
+        if (!foundTitle && (k.includes('ürün adı') || k.includes('urun adi') || k.includes('başlık') || k === 'title' || k === 'name')) {
+          foundTitle = v;
+        }
+        if ((k.includes('satış fiyatı') || k.includes('satılacak fiyat') || k === 'fiyat' || k === 'price') && !k.includes('piyasa')) {
+          const num = parseFloat(v.replace(',', '.').replace(/[^0-9.]/g, ''));
+          if (num > 0) foundPrice = num;
+        }
+        if (k.includes('piyasa') || k.includes('liste fiyatı') || k.includes('original_price')) {
+          const num = parseFloat(v.replace(',', '.').replace(/[^0-9.]/g, ''));
+          if (num > 0) foundOldPrice = num;
+        }
+        if (!foundImage && (k.includes('görsel') || k.includes('gorsel') || k.includes('resim') || k.includes('image')) && v.startsWith('http')) {
+          foundImage = v;
+        }
+        if (!foundCategory && (k.includes('kategori') || k === 'category')) {
+          foundCategory = v;
+        }
+        if (k.includes('stok') || k === 'stock') {
+          const st = parseInt(v.replace(/[^0-9]/g, ''), 10);
+          if (!isNaN(st)) foundStock = st;
+        }
+        if (!foundDesc && (k.includes('açıklama') || k.includes('aciklama') || k === 'description')) {
+          foundDesc = v;
+        }
+      }
 
       return {
-        title: title.slice(0, 150),
-        description,
-        price,
-        original_price: originalPrice,
-        image_url: imageUrl,
-        category,
+        title: (foundTitle || `Mağaza Ürünü ${idx + 1}`).slice(0, 150),
+        description: foundDesc,
+        price: foundPrice,
+        original_price: foundOldPrice > foundPrice ? foundOldPrice : (foundPrice > 0 ? Number((foundPrice * 1.15).toFixed(2)) : null),
+        image_url: foundImage || 'https://harbifirsat.com',
+        category: foundCategory || 'Mağaza Ürünleri',
         product_type: 'DROPSHIPPING',
-        stock: stock > 0 ? stock : 10,
+        stock: foundStock > 0 ? foundStock : 10,
         approval_status: 'APPROVED',
-        found_by_agent: 'Excel (.xlsx) Mağaza Aktarımı',
-        is_active: price > 0,
+        found_by_agent: 'Mağaza Excel Aktarımı',
+        is_active: foundPrice > 0,
       };
-    }).filter((p: any) => p.price > 0);
+    }).filter((p: any) => p.price > 0 && p.title !== '');
 
     if (formatted.length === 0) {
-      return NextResponse.json({ error: 'Fiyat bilgisi içeren geçerli ürün satırı bulunamadı.' }, { status: 400 });
+      const sampleKeys = Object.keys(items[0] || {}).slice(0, 6).join(', ');
+      return NextResponse.json({
+        error: `Fiyat veya ürün adı eşleşmedi. Dosyadaki sütunlar: [${sampleKeys}]. Lütfen hem Ürünleriniz hem Stok & Fiyat dosyalarını birlikte sürükleyin.`,
+      }, { status: 400 });
     }
 
     const { error } = await supabaseAdmin.from('products').insert(formatted);
@@ -64,7 +97,7 @@ export async function POST(req: Request) {
 
     await supabaseAdmin.from('agent_logs').insert([{
       agent_name: 'Mağaza Katalog Aktarımcısı',
-      action_summary: `Excel (.xlsx) dosyasından ${formatted.length} adet mağaza ürünü canlı vitrine eklendi.`,
+      action_summary: `Excel dosyalarından ${formatted.length} adet mağaza ürünü barkod eşleştirmesiyle canlı vitrine eklendi.`,
       items_processed: formatted.length,
     }]);
 

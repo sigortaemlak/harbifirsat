@@ -458,7 +458,7 @@ export default function AdminPage() {
           >
             <p className="text-sm font-bold text-blue-900">📥 Excel (.xlsx) dosyanızı Finder&apos;dan tutup doğrudan bu kutunun içine sürükleyip bırakın</p>
             <p className="text-xs text-slate-500">veya alttaki butondan seçin:</p>
-            <input type="file" onChange={(e) => { const f = e.target.files?.[0]; if (f) processExcelFile(f); }} className="text-sm font-semibold" />
+            <input type="file" multiple onChange={async (e) => { const files = Array.from(e.target.files || []); if (!files.length) return; let all: any[] = []; for (const f of files) { const buf = await f.arrayBuffer(); const wb = XLSX.read(buf, { type: "array" }); all = all.concat(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]])); } setStatus("📊 " + files.length + " Excel dosyası birleştiriliyor..."); const res = await fetch("/api/admin/import-csv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: all, password }) }); const d = await res.json(); if (d.success) { setStatus("✅ Harika! " + d.count + " adet mağaza ürününüz vitrine eklendi!"); setActiveTab("products"); loadDashboard(); } else setStatus("❌ Hata: " + d.error); }} className="text-sm font-semibold" />
           </div>
         </div>
       )}

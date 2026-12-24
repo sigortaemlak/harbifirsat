@@ -4,15 +4,16 @@ import { useState } from 'react';
 export default function AdminPage() {
   const [password, setPassword] = useState('');
   const [isUnlocked, setIsUnlocked] = useState(false);
-  const [activeTab, setActiveTab] = useState<'add' | 'xml' | 'products' | 'orders'>('add');
+  const [activeTab, setActiveTab] = useState<'add' | 'products' | 'xml' | 'orders' | 'agents'>('add');
   const [status, setStatus] = useState('');
   const [products, setProducts] = useState<any[]>([]);
   const [feeds, setFeeds] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
+  const [logs, setLogs] = useState<any[]>([]);
 
   const [form, setForm] = useState({
     title: '', price: '', original_price: '', image_url: '',
-    category: 'Elektronik', product_type: 'AFFILIATE', affiliate_url: '', description: '', stock: '10'
+    category: 'Elektronik', product_type: 'AFFILIATE', affiliate_url: '', description: '', social_caption: '', stock: '10'
   });
   const [feedForm, setFeedForm] = useState({ supplierName: '', xmlUrl: '', profitMargin: '25' });
 
@@ -26,8 +27,28 @@ export default function AdminPage() {
     setProducts(data.products);
     setFeeds(data.feeds);
     setOrders(data.orders);
+    setLogs(data.logs || []);
     setIsUnlocked(true);
     setStatus('');
+  };
+
+  const handleGenerateAI = async () => {
+    if (!form.title || !form.price) {
+      setStatus('❌ Yapay zekânın yazması için önce Ürün Başlığı ve Fiyatını girin.');
+      return;
+    }
+    setStatus('🤖 İçerik & Sosyal Medya Ajanı açıklama ve Instagram metni hazırlıyor...');
+    const res = await fetch('/api/agents/enrich', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...form, password }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      setForm({ ...form, description: data.seo_description, social_caption: data.social_caption });
+      setStatus('✅ Ajan SEO açıklamasını ve sosyal medya metnini hazırladı!');
+      loadDashboard();
+    } else setStatus(`❌ Hata: ${data.error}`);
   };
 
   const handleSingleSubmit = async (e: React.FormEvent) => {
@@ -41,14 +62,26 @@ export default function AdminPage() {
     const data = await res.json();
     if (data.success) {
       setStatus('✅ Ürün yayına alındı!');
-      setForm({ title: '', price: '', original_price: '', image_url: '', category: 'Elektronik', product_type: 'AFFILIATE', affiliate_url: '', description: '', stock: '10' });
+      setForm({ title: '', price: '', original_price: '', image_url: '', category: 'Elektronik', product_type: 'AFFILIATE', affiliate_url: '', description: '', social_caption: '', stock: '10' });
       loadDashboard();
     } else setStatus(`❌ Hata: ${data.error}`);
   };
 
+  const handleApprove = async (id: string) => {
+    const res = await fetch('/api/admin/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'APPROVE_PRODUCT', id, password }),
+    });
+    if (res.ok) {
+      setStatus('✅ Fırsat onaylandı ve canlı vitrine alındı!');
+      loadDashboard();
+    }
+  };
+
   const handleAddFeed = async (e: React.FormEvent) => {
     e.preventDefault();
-    setStatus('XML tedarikçisi kaydediliyor ve ürünler çekiliyor (biraz sürebilir)...');
+    setStatus('XML tedarikçisi kaydediliyor ve ürünler çekiliyor...');
     const res = await fetch('/api/admin/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -113,17 +146,24 @@ export default function AdminPage() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => setActiveTab('add')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'add' ? 'bg-red-600 text-white' : 'bg-white border'}`}>+ Tekli Fırsat/Ürün</button>
+        <button onClick={() => setActiveTab('add')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'add' ? 'bg-red-600 text-white' : 'bg-white border'}`}>+ Fırsat/Ürün Ekle</button>
+        <button onClick={() => setActiveTab('products')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'products' ? 'bg-red-600 text-white' : 'bg-white border'}`}>Ürünler & Afiş Stüdyosu ({products.length})</button>
         <button onClick={() => setActiveTab('xml')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'xml' ? 'bg-red-600 text-white' : 'bg-white border'}`}>XML Tedarikçileri ({feeds.length})</button>
-        <button onClick={() => setActiveTab('products')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'products' ? 'bg-red-600 text-white' : 'bg-white border'}`}>Ürünler ({products.length})</button>
         <button onClick={() => setActiveTab('orders')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'orders' ? 'bg-red-600 text-white' : 'bg-white border'}`}>Siparişler ({orders.length})</button>
+        <button onClick={() => setActiveTab('agents')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'agents' ? 'bg-slate-900 text-white' : 'bg-white border'}`}>🤖 YZ Ekibi & CEO Raporu</button>
       </div>
 
       {status && <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl font-semibold text-sm">{status}</div>}
 
       {activeTab === 'add' && (
         <form onSubmit={handleSingleSubmit} className="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-          <h2 className="text-lg font-bold">Yeni Fırsat veya Stoklu Ürün Ekle</h2>
+          <div className="flex justify-between items-center">
+            <h2 className="text-lg font-bold">Yeni Fırsat veya Stoklu Ürün Ekle</h2>
+            <button type="button" onClick={handleGenerateAI}
+              className="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-800">
+              🤖 YZ Ajanına Metin Yazdır
+            </button>
+          </div>
           <select value={form.product_type} onChange={(e) => setForm({ ...form, product_type: e.target.value })} className="w-full p-2.5 border rounded-xl">
             <option value="AFFILIATE">Affiliate Fırsat (Trendyol, Amazon vb. Yönlendirme)</option>
             <option value="DROPSHIPPING">Kendi Mağazam (Sepete Ekle / Doğrudan Satış)</option>
@@ -135,41 +175,65 @@ export default function AdminPage() {
           </div>
           <input required placeholder="Ürün Görsel URL (Doğrudan .jpg/.webp resim adresi)" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} className="w-full p-2.5 border rounded-xl" />
           <div className="grid grid-cols-2 gap-4">
-            <input placeholder="Kategori (Elektronik, Kozmetik vb.)" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="p-2.5 border rounded-xl" />
+            <input placeholder="Kategori" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="p-2.5 border rounded-xl" />
             {form.product_type === 'DROPSHIPPING' && (
               <input type="number" placeholder="Stok Adedi" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="p-2.5 border rounded-xl" />
             )}
           </div>
-          <textarea placeholder="Ürün Açıklaması (Detay sayfasında görünür)" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full p-2.5 border rounded-xl" rows={3} />
+          <textarea placeholder="SEO Ürün Açıklaması (YZ Ajanı otomatik doldurabilir)" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full p-2.5 border rounded-xl text-sm" rows={3} />
+          <textarea placeholder="Instagram / Telegram Paylaşım Metni (YZ Ajanı otomatik doldurabilir)" value={form.social_caption} onChange={(e) => setForm({ ...form, social_caption: e.target.value })} className="w-full p-2.5 border rounded-xl text-sm bg-slate-50" rows={3} />
           {form.product_type === 'AFFILIATE' && (
             <input required placeholder="Affiliate Yönlendirme Linki (https://...)" value={form.affiliate_url} onChange={(e) => setForm({ ...form, affiliate_url: e.target.value })} className="w-full p-2.5 border rounded-xl" />
           )}
           <button type="submit" className="w-full bg-red-600 text-white py-3 rounded-xl font-bold hover:bg-red-700">Ürünü Yayına Al</button>
         </form>
       )}
+      {activeTab === 'products' && (
+        <div className="bg-white p-6 rounded-2xl shadow-sm border divide-y">
+          {products.map((p) => (
+            <div key={p.id} className="py-4 flex flex-wrap justify-between items-center gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${p.approval_status === 'PENDING_APPROVAL' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                    {p.approval_status === 'PENDING_APPROVAL' ? 'ONAY BEKLİYOR' : 'YAYINDA'}
+                  </span>
+                  <p className="font-bold text-sm">{p.title}</p>
+                </div>
+                <p className="text-xs text-slate-500">{p.product_type} • {p.price} ₺ • Ekleyen: {p.found_by_agent || 'Manuel'}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {p.approval_status === 'PENDING_APPROVAL' && (
+                  <button onClick={() => handleApprove(p.id)} className="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Onayla</button>
+                )}
+                <a href={`/api/og-card/${p.id}`} target="_blank" rel="noopener noreferrer"
+                  className="bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-800">
+                  🎨 Afişi Gör / İndir
+                </a>
+                <button onClick={() => handleDelete(p.id, 'products')} className="bg-red-50 text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold">Sil</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {activeTab === 'xml' && (
         <div className="space-y-6">
           <form onSubmit={handleAddFeed} className="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-            <h2 className="text-lg font-bold">Yeni XML Tedarikçisi Ekle (Her Gün Otomatik Güncellenir)</h2>
-            <input required placeholder="Tedarikçi Adı (Örn: Moda Toptan)" value={feedForm.supplierName} onChange={(e) => setFeedForm({ ...feedForm, supplierName: e.target.value })} className="w-full p-2.5 border rounded-xl" />
-            <input required placeholder="XML Linki (https://...)" value={feedForm.xmlUrl} onChange={(e) => setFeedForm({ ...feedForm, xmlUrl: e.target.value })} className="w-full p-2.5 border rounded-xl" />
-            <div>
-              <label className="block text-xs font-bold mb-1">Kâr Marjı (%)</label>
-              <input required type="number" value={feedForm.profitMargin} onChange={(e) => setFeedForm({ ...feedForm, profitMargin: e.target.value })} className="w-full p-2.5 border rounded-xl" />
-            </div>
-            <button type="submit" className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold hover:bg-emerald-700">Kaydet ve Ürünleri Çek</button>
+            <h2 className="text-lg font-bold">Yeni XML Tedarikçisi Ekle</h2>
+            <input required placeholder="Tedarikçi Adı" value={feedForm.supplierName} onChange={(e) => setFeedForm({ ...feedForm, supplierName: e.target.value })} className="w-full p-2.5 border rounded-xl" />
+            <input required placeholder="XML Linki" value={feedForm.xmlUrl} onChange={(e) => setFeedForm({ ...feedForm, xmlUrl: e.target.value })} className="w-full p-2.5 border rounded-xl" />
+            <input required type="number" placeholder="Kâr Marjı (%)" value={feedForm.profitMargin} onChange={(e) => setFeedForm({ ...feedForm, profitMargin: e.target.value })} className="w-full p-2.5 border rounded-xl" />
+            <button type="submit" className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold">Kaydet ve Çek</button>
           </form>
-
-          <div className="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+          <div className="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
             <div className="flex justify-between items-center">
-              <h3 className="font-bold">Kayıtlı XML Tedarikçileri</h3>
-              <button onClick={handleSyncAll} className="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-800">Tümünü Şimdi Güncelle</button>
+              <h3 className="font-bold">Kayıtlı Tedarikçiler</h3>
+              <button onClick={handleSyncAll} className="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold">Tümünü Güncelle</button>
             </div>
             {feeds.map((f) => (
               <div key={f.id} className="p-3 border rounded-xl flex justify-between items-center">
                 <div>
-                  <p className="font-bold text-sm">{f.supplier_name} (%{f.profit_margin} kâr)</p>
+                  <p className="font-bold text-sm">{f.supplier_name} (%{f.profit_margin})</p>
                   <p className="text-xs text-slate-500 truncate max-w-md">{f.xml_url}</p>
                 </div>
                 <button onClick={() => handleDelete(f.id, 'xml_feeds')} className="text-red-600 text-xs font-bold">Sil</button>
@@ -179,33 +243,50 @@ export default function AdminPage() {
         </div>
       )}
 
-      {activeTab === 'products' && (
-        <div className="bg-white p-6 rounded-2xl shadow-sm border divide-y">
-          {products.map((p) => (
-            <div key={p.id} className="py-3 flex justify-between items-center gap-4">
-              <div>
-                <p className="font-bold text-sm">{p.title}</p>
-                <p className="text-xs text-slate-500">{p.product_type} • {p.price} ₺ • Stok: {p.stock}</p>
-              </div>
-              <button onClick={() => handleDelete(p.id, 'products')} className="bg-red-50 text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold">Sil</button>
-            </div>
-          ))}
-        </div>
-      )}
-
       {activeTab === 'orders' && (
         <div className="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
           <h2 className="text-lg font-bold">Gelen Siparişler</h2>
-          {orders.length === 0 ? <p className="text-sm text-slate-500">Henüz sipariş yok.</p> : orders.map((o) => (
-            <div key={o.id} className="p-4 border rounded-xl space-y-1 text-sm">
-              <div className="flex justify-between font-bold">
-                <span>{o.merchant_oid} — {o.customer_name}</span>
-                <span className="text-red-600">{o.total_amount} ₺ ({o.status})</span>
+          {orders.length === 0 ? (
+            <p className="text-sm text-slate-500">Henüz sipariş yok.</p>
+          ) : (
+            orders.map((o) => (
+              <div key={o.id} className="p-4 border rounded-xl space-y-1 text-sm">
+                <div className="flex justify-between font-bold">
+                  <span>{o.merchant_oid} — {o.customer_name}</span>
+                  <span className="text-red-600">{o.total_amount} ₺</span>
+                </div>
+                <p className="text-xs text-slate-600">{o.customer_phone} • {o.shipping_address}</p>
               </div>
-              <p className="text-xs text-slate-600">Tel: {o.customer_phone} • E-posta: {o.customer_email}</p>
-              <p className="text-xs text-slate-600">Adres: {o.shipping_address}</p>
+            ))
+          )}
+        </div>
+      )}
+
+      {activeTab === 'agents' && (
+        <div className="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+          <h2 className="text-lg font-bold">🤖 Yapay Zekâ Ekibi & Genel Müdür Günlük Kayıtları</h2>
+          <p className="text-xs text-slate-500">
+            Ekibinizin arka planda gerçekleştirdiği tüm otomasyon ve içerik üretim hareketleri:
+          </p>
+          {logs.length === 0 ? (
+            <p className="text-sm text-slate-500 py-4">
+              Henüz ajan hareketi kaydedilmedi. Ürün eklerken &quot;🤖 YZ Ajanına Metin Yazdır&quot; butonunu kullanarak ilk görevi verebilirsiniz.
+            </p>
+          ) : (
+            <div className="divide-y">
+              {logs.map((l) => (
+                <div key={l.id} className="py-3 flex justify-between items-center text-sm">
+                  <div>
+                    <span className="font-bold text-slate-900">{l.agent_name}: </span>
+                    <span className="text-slate-600">{l.action_summary}</span>
+                  </div>
+                  <span className="text-xs text-slate-400">
+                    {new Date(l.created_at).toLocaleString('tr-TR')}
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
       )}
     </div>

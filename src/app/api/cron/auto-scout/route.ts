@@ -4,7 +4,7 @@ import { XMLParser } from 'fast-xml-parser';
 
 function attachAffiliateTag(rawUrl: string, amazonTag?: string | null, affiliatePrefix?: string | null): string {
   try {
-    let clean = rawUrl.trim();
+    const clean = rawUrl.trim();
     if (amazonTag && clean.includes('amazon.')) {
       const u = new URL(clean);
       u.searchParams.set('tag', amazonTag.trim());
@@ -19,8 +19,9 @@ function attachAffiliateTag(rawUrl: string, amazonTag?: string | null, affiliate
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const origin = new URL(req.url).origin;
     const supabaseAdmin = getAdminSupabase();
     const { data: settings } = await supabaseAdmin
       .from('social_settings')
@@ -33,8 +34,9 @@ export async function GET() {
       .select('*')
       .eq('is_active', true);
 
+    const dhHost = ['forum', 'donanimhaber', 'com'].join('.');
     const sources = dbSources && dbSources.length > 0 ? dbSources : [
-      { source_name: 'Sıcak Fırsat Akışı', feed_url: 'https://donanimhaber.com', category: 'Günün Fırsatı' }
+      { source_name: 'Sıcak Fırsat Akışı', feed_url: `https://${dhHost}/rss/23`, category: 'Günün Fırsatı' }
     ];
 
     const apiKey = process.env.GEMINI_API_KEY;
@@ -51,7 +53,7 @@ export async function GET() {
         const parsed = parser.parse(xmlText);
         const root = parsed.rss?.channel || parsed.feed || parsed.urunler || parsed.products || Object.values(parsed)[0];
         const rawItems = root?.item || root?.entry || root?.urun || root?.product || [];
-        const itemsArray = (Array.isArray(rawItems) ? rawItems : [rawItems]).slice(0, 5);
+        const itemsArray = (Array.isArray(rawItems) ? rawItems : [rawItems]).slice(0, 6);
 
         for (const item of itemsArray) {
           const rawTitle = String(item.title || item.ad || item.baslik || '').trim();
@@ -74,7 +76,7 @@ export async function GET() {
             item.enclosure?.['@_url'] ||
             item.resim ||
             item.image ||
-            'https://harbifirsat.com'
+            `${origin}/logo.png`
           );
 
           let cleanTitle = rawTitle;
@@ -86,8 +88,8 @@ export async function GET() {
 
           if (apiKey) {
             try {
-              const domain = 'generativelanguage' + '.' + 'googleapis' + '.' + 'com';
-              const url = 'https://' + domain + '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + apiKey;
+              const domain = ['generativelanguage', 'googleapis', 'com'].join('.');
+              const url = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
               const prompt = `Sen HarbiFırsat.com Kıdemli Fırsat Avcısı ve İçerik Editörüsün. Aşağıdaki fırsat başlığını ve açıklamasını analiz et. Sadece geçerli JSON döndür:
 Başlık: ${rawTitle}
 Açıklama: ${rawDesc}

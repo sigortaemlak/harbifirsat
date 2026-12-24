@@ -26,7 +26,7 @@ Sadece geçerli JSON döndür:
 }`;
 
     const domain = 'generativelanguage' + '.' + 'googleapis' + '.' + 'com';
-    const url = 'https://' + domain + '/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey;
+    const url = 'https://' + domain + '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + apiKey;
 
     const geminiRes = await fetch(url, {
       method: 'POST',

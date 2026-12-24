@@ -215,7 +215,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
 
       <footer className="bg-white border-t border-slate-200 mt-16 py-8 px-4 text-center text-sm text-slate-500 space-y-3">
         <div className="flex flex-wrap justify-center gap-6 font-medium text-slate-600">
-          <a href="/sozlesmeler#mesafeli-satis" className="hover:text-red-600">Mesafeli Satış Sözleşmesi</a>
+          <a href="/hakkimizda" className="hover:text-red-600">Hakkımızda &amp; Nasıl Çalışır?</a><a href="/sozlesmeler#mesafeli-satis" className="hover:text-red-600">Mesafeli Satış Sözleşmesi</a>
           <a href="/sozlesmeler#iptal-iade" className="hover:text-red-600">İptal ve İade Koşulları</a>
           <a href="/sozlesmeler#kvkk" className="hover:text-red-600">Gizlilik ve KVKK</a>
         </div>

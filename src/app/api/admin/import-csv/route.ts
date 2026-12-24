@@ -13,6 +13,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Satır bulunamadı.' }, { status: 400 });
     }
 
+    const origin = new URL(req.url).origin;
     const supabaseAdmin = getAdminSupabase();
     const mergedMap = new Map<string, any>();
 
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
         description: desc,
         price,
         original_price: oldPrice > price ? oldPrice : (price > 0 ? Number((price * 1.15).toFixed(2)) : null),
-        image_url: image || 'https://harbifirsat.com',
+        image_url: image || `${origin}/logo.png`,
         category: category || 'Mağaza Ürünleri',
         product_type: 'DROPSHIPPING',
         stock: stock > 0 ? stock : 10,
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
     }).filter((p: any) => p.price > 0 && p.title !== '');
 
     if (formatted.length === 0) {
-      return NextResponse.json({ error: `Eşleşen ürün bulunamadı. Örnek sütunlar: ${Object.keys(items[0] || {}).slice(0, 8).join(', ')}` }, { status: 400 });
+      return NextResponse.json({ error: `Eşleşen ürün bulunamadı. Sütunlar: ${Object.keys(items[0] || {}).slice(0, 8).join(', ')}` }, { status: 400 });
     }
 
     const { error } = await supabaseAdmin.from('products').insert(formatted);

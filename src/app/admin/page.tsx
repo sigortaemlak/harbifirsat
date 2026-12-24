@@ -92,6 +92,39 @@ export default function AdminPage() {
     } else setStatus(`❌ Hata: ${data.error}`);
   };
 
+  
+  const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setStatus("📊 Excel / CSV dosyası okunuyor ve ürünler mağazaya aktarılıyor...");
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    if (lines.length < 2) {
+      setStatus("❌ Dosya boş veya geçersiz.");
+      return;
+    }
+    const sep = lines[0].includes(";") ? ";" : ",";
+    const headers = lines[0].split(sep).map(h => h.replace(/^"|"$/g, "").trim());
+    const items = lines.slice(1).map(line => {
+      const cols = line.split(sep).map(v => v.replace(/^"|"$/g, "").trim());
+      const obj: any = {};
+      headers.forEach((h, i) => { obj[h] = cols[i] || ""; });
+      return obj;
+    });
+
+    const res = await fetch("/api/admin/import-csv", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items, password }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      setStatus(`✅ Harika! ${data.count} adet mağaza ürününüz vitrine eklendi!`);
+      setActiveTab("products");
+      loadDashboard();
+    } else setStatus(`❌ Hata: ${data.error}`);
+  };
+
   const handleGenerateAI = async () => {
     if (!form.title || !form.price) {
       setStatus('❌ Yapay zekânın yazması için önce Ürün Başlığı ve Fiyatını girin.');
@@ -218,6 +251,7 @@ export default function AdminPage() {
       <div className="flex flex-wrap gap-2">
         <button onClick={() => setActiveTab('add')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'add' ? 'bg-red-600 text-white' : 'bg-white border'}`}>+ Fırsat/Ürün Ekle</button>
         <button onClick={() => setActiveTab('products')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'products' ? 'bg-red-600 text-white' : 'bg-white border'}`}>Ürünler & Afiş Stüdyosu ({products.length})</button>
+        <button onClick={() => setActiveTab('csv' as any)} className={`px-4 py-2 rounded-xl text-sm font-bold ${(activeTab as string) === 'csv' ? 'bg-blue-600 text-white' : 'bg-white border'}`}>📊 Excel / CSV Yükle</button>
         <button onClick={() => setActiveTab('xml')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'xml' ? 'bg-red-600 text-white' : 'bg-white border'}`}>XML Tedarikçileri ({feeds.length})</button>
         <button onClick={() => setActiveTab('orders')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'orders' ? 'bg-red-600 text-white' : 'bg-white border'}`}>Siparişler ({orders.length})</button>
         <button onClick={() => setActiveTab('social')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'social' ? 'bg-emerald-600 text-white' : 'bg-white border'}`}>📢 Sosyal Medya Ayarları</button>
@@ -326,6 +360,20 @@ export default function AdminPage() {
             Sosyal Medya Ayarlarını Kaydet
           </button>
         </form>
+      )}
+
+      
+      {(activeTab as string) === "csv" && (
+        <div className="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+          <h2 className="text-lg font-bold">📊 Trendyol / Hepsiburada / Excel Toplu Ürün Yükleme</h2>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Satıcı panelinizden indirdiğiniz Excel dosyasını <strong>CSV (Virgülle veya Noktalı Virgülle Ayrılmış)</strong> olarak kaydedip aşağıdan seçin. Sistem ürün adı, fiyat, kategori, stok ve görsel sütunlarını otomatik tanıyıp mağazanıza (Sepete Ekle) ekler.
+          </p>
+          <div className="p-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl text-center space-y-2">
+            <input type="file" accept=".csv" onChange={handleCsvUpload} className="text-sm font-medium" />
+            <p className="text-[11px] text-slate-400">Desteklenen sütun başlıkları: Ürün Adı, Satış Fiyatı, Piyasa Satış Fiyatı, Görsel 1, Kategori, Stok, Ürün Açıklaması</p>
+          </div>
+        </div>
       )}
 
       {activeTab === 'xml' && (

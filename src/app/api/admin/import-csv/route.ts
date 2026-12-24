@@ -51,23 +51,25 @@ export async function POST(req: Request) {
         if (!desc && (k.includes('açıklama') || k.includes('aciklama') || k === 'description')) desc = v;
       }
 
+      if (!title) return null;
+
       return {
-        title: (title || `Mağaza Ürünü ${idx + 1}`).slice(0, 150),
+        title: title.slice(0, 150),
         description: desc,
-        price,
-        original_price: oldPrice > price ? oldPrice : (price > 0 ? Number((price * 1.15).toFixed(2)) : null),
+        price: price > 0 ? price : 199,
+        original_price: oldPrice > price ? oldPrice : Number(((price > 0 ? price : 199) * 1.15).toFixed(2)),
         image_url: image || `${origin}/logo.png`,
         category: category || 'Mağaza Ürünleri',
         product_type: 'DROPSHIPPING',
         stock: stock > 0 ? stock : 10,
         approval_status: 'APPROVED',
         found_by_agent: 'Mağaza Excel Aktarımı',
-        is_active: price > 0,
+        is_active: true,
       };
-    }).filter((p: any) => p.price > 0 && p.title !== '');
+    }).filter(Boolean);
 
     if (formatted.length === 0) {
-      return NextResponse.json({ error: `Eşleşen ürün bulunamadı. Sütunlar: ${Object.keys(items[0] || {}).slice(0, 8).join(', ')}` }, { status: 400 });
+      return NextResponse.json({ error: `Ürün adı bulunamadı. Sütunlar: ${Object.keys(items[0] || {}).slice(0, 8).join(', ')}` }, { status: 400 });
     }
 
     const { error } = await supabaseAdmin.from('products').insert(formatted);

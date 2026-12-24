@@ -38,6 +38,8 @@ export async function POST(req: Request) {
         telegram_chat_id: body.telegram_chat_id || null,
         webhook_url: body.webhook_url || null,
         auto_publish_on_approve: Boolean(body.auto_publish_on_approve),
+        amazon_tag: body.amazon_tag || null,
+        affiliate_prefix: body.affiliate_prefix || null,
         updated_at: new Date().toISOString(),
       }]);
       if (error) throw error;
@@ -84,7 +86,19 @@ export async function POST(req: Request) {
       image_url: body.image_url,
       category: body.category || 'Fırsat',
       product_type: body.product_type,
-      affiliate_url: body.product_type === 'AFFILIATE' ? body.affiliate_url : null,
+      affiliate_url: await (async () => {
+        if (body.product_type !== 'AFFILIATE' || !body.affiliate_url) return null;
+        let finalUrl = String(body.affiliate_url).trim();
+        const { data: s } = await supabaseAdmin.from('social_settings').select('amazon_tag, affiliate_prefix').eq('id', 1).single();
+        if (s?.amazon_tag && finalUrl.includes("amazon.")) {
+          const u = new URL(finalUrl);
+          u.searchParams.set("tag", s.amazon_tag.trim());
+          finalUrl = u.toString();
+        } else if (s?.affiliate_prefix && !finalUrl.startsWith(s.affiliate_prefix.trim())) {
+          finalUrl = s.affiliate_prefix.trim() + encodeURIComponent(finalUrl);
+        }
+        return finalUrl;
+      })(),
       stock: body.product_type === 'DROPSHIPPING' ? Number(body.stock || 10) : 999,
       approval_status: 'APPROVED',
       is_active: true,

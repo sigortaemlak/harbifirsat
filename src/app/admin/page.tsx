@@ -17,6 +17,8 @@ export default function AdminPage() {
     telegram_chat_id: '',
     webhook_url: '',
     auto_publish_on_approve: true,
+    amazon_tag: '',
+    affiliate_prefix: '',
   });
 
   const [form, setForm] = useState({
@@ -43,6 +45,8 @@ export default function AdminPage() {
         telegram_chat_id: data.socialSettings.telegram_chat_id || '',
         webhook_url: data.socialSettings.webhook_url || '',
         auto_publish_on_approve: data.socialSettings.auto_publish_on_approve ?? true,
+        amazon_tag: data.socialSettings.amazon_tag || '',
+        affiliate_prefix: data.socialSettings.affiliate_prefix || '',
       });
     }
     setIsUnlocked(true);
@@ -365,7 +369,7 @@ export default function AdminPage() {
         <button onClick={() => setActiveTab('xlsx' as any)} className={`px-4 py-2 rounded-xl text-sm font-bold ${(activeTab as string) === 'xlsx' ? 'bg-blue-600 text-white' : 'bg-white border'}`}>📊 Excel (.xlsx) Yükle</button>
         <button onClick={() => setActiveTab('xml')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'xml' ? 'bg-red-600 text-white' : 'bg-white border'}`}>XML Tedarikçileri ({feeds.length})</button>
         <button onClick={() => setActiveTab('orders')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'orders' ? 'bg-red-600 text-white' : 'bg-white border'}`}>Siparişler ({orders.length})</button>
-        <button onClick={() => setActiveTab('social')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'social' ? 'bg-emerald-600 text-white' : 'bg-white border'}`}>📢 Sosyal Medya Ayarları</button>
+        <button onClick={() => setActiveTab('social')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'social' ? 'bg-emerald-600 text-white' : 'bg-white border'}`}>📢 Sosyal Medya & 💰 Affiliate</button>
         <button onClick={() => setActiveTab('scout' as any)} className={`px-4 py-2 rounded-xl text-sm font-bold ${(activeTab as string) === 'scout' ? 'bg-amber-600 text-white' : 'bg-white border'}`}>🕵️ Fırsat Avcısı</button>
         <button onClick={() => setActiveTab('agents')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'agents' ? 'bg-slate-900 text-white' : 'bg-white border'}`}>🤖 YZ Ekibi & CEO Raporu</button>
       </div>
@@ -461,6 +465,20 @@ export default function AdminPage() {
             <input placeholder="https://make.com..." value={socialForm.webhook_url}
               onChange={(e) => setSocialForm({ ...socialForm, webhook_url: e.target.value })}
               className="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t">
+            <div>
+              <label className="block text-xs font-bold mb-1">💰 Amazon Türkiye Ortaklık Etiketi (Tag)</label>
+              <input placeholder="harbifirsat-21" value={socialForm.amazon_tag}
+                onChange={(e) => setSocialForm({ ...socialForm, amazon_tag: e.target.value })}
+                className="w-full p-2.5 border rounded-xl text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">💰 Admitad / ReklamAction DeepLink Ön Eki</label>
+              <input placeholder="https://admitad.com" value={socialForm.affiliate_prefix}
+                onChange={(e) => setSocialForm({ ...socialForm, affiliate_prefix: e.target.value })}
+                className="w-full p-2.5 border rounded-xl text-sm" />
+            </div>
           </div>
           <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={socialForm.auto_publish_on_approve}

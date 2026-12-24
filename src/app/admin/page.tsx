@@ -418,7 +418,7 @@ export default function AdminPage() {
             Trendyol veya Hepsiburada satıcı panelinizden indirdiğiniz <strong>.xlsx</strong> dosyasını hiç dönüştürmeden doğrudan aşağıdan seçin. Sistem ürün adı, fiyat, kategori, stok ve görsel sütunlarını otomatik okuyup mağazanıza (Sepete Ekle) aktarır.
           </p>
           <div className="p-6 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl text-center space-y-2">
-            <input type="file" accept=".xlsx,.xls,.csv" onChange={handleExcelUpload} className="text-sm font-semibold" />
+            <input type="file"  onChange={handleExcelUpload} className="text-sm font-semibold" />
             <p className="text-[11px] text-slate-400">İndirdiğiniz Ürünleriniz_...xlsx veya UrunBilgisi-...xlsx dosyasını doğrudan seçebilirsiniz.</p>
           </div>
         </div>

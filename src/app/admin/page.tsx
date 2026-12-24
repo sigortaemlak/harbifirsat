@@ -127,6 +127,36 @@ export default function AdminPage() {
   };
 
   
+  
+  const processExcelFile = async (file: File) => {
+    setStatus("📊 Excel (.xlsx) dosyası okunuyor ve ürünler mağazaya aktarılıyor...");
+    try {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: "array" });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const items = XLSX.utils.sheet_to_json(firstSheet);
+
+      if (!items || items.length === 0) {
+        setStatus("❌ Excel dosyası boş görünüyor.");
+        return;
+      }
+
+      const res = await fetch("/api/admin/import-csv", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items, password }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatus(`✅ Harika! ${data.count} adet mağaza ürününüz doğrudan Excel dosyasından vitrine eklendi!`);
+        setActiveTab("products");
+        loadDashboard();
+      } else setStatus(`❌ Hata: ${data.error}`);
+    } catch (err: any) {
+      setStatus(`❌ Okuma Hatası: ${err.message}`);
+    }
+  };
+
   const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -417,9 +447,18 @@ export default function AdminPage() {
           <p className="text-xs text-slate-600 leading-relaxed">
             Trendyol veya Hepsiburada satıcı panelinizden indirdiğiniz <strong>.xlsx</strong> dosyasını hiç dönüştürmeden doğrudan aşağıdan seçin. Sistem ürün adı, fiyat, kategori, stok ve görsel sütunlarını otomatik okuyup mağazanıza (Sepete Ekle) aktarır.
           </p>
-          <div className="p-6 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl text-center space-y-2">
-            <input type="file"  onChange={handleExcelUpload} className="text-sm font-semibold" />
-            <p className="text-[11px] text-slate-400">İndirdiğiniz Ürünleriniz_...xlsx veya UrunBilgisi-...xlsx dosyasını doğrudan seçebilirsiniz.</p>
+          <div
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const f = e.dataTransfer.files?.[0];
+              if (f) processExcelFile(f);
+            }}
+            className="p-8 bg-blue-50/50 border-2 border-dashed border-blue-400 rounded-xl text-center space-y-3"
+          >
+            <p className="text-sm font-bold text-blue-900">📥 Excel (.xlsx) dosyanızı Finder&apos;dan tutup doğrudan bu kutunun içine sürükleyip bırakın</p>
+            <p className="text-xs text-slate-500">veya alttaki butondan seçin:</p>
+            <input type="file" onChange={(e) => { const f = e.target.files?.[0]; if (f) processExcelFile(f); }} className="text-sm font-semibold" />
           </div>
         </div>
       )}

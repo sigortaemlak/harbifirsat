@@ -218,6 +218,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
           <a href="/hakkimizda" className="hover:text-red-600">Hakkımızda &amp; Nasıl Çalışır?</a><a href="/sozlesmeler#mesafeli-satis" className="hover:text-red-600">Mesafeli Satış Sözleşmesi</a>
           <a href="/sozlesmeler#iptal-iade" className="hover:text-red-600">İptal ve İade Koşulları</a>
           <a href="/sozlesmeler#kvkk" className="hover:text-red-600">Gizlilik ve KVKK</a>
+          <a href="/iletisim" className="hover:text-red-600">İletişim &amp; Künye</a>
         </div>
         <p className="text-xs text-slate-400">HarbiFırsat.com, kendi stoklu ürünlerinin yanı sıra önde gelen pazaryerlerindeki kampanyaları listeleyen hibrit fırsat platformudur.</p>
         <p>© 2026 harbifirsat.com — Tüm Hakları Saklıdır.</p>

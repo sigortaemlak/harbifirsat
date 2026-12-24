@@ -239,6 +239,22 @@ export default function AdminPage() {
     }
   };
 
+  
+  const handleAutoHunt = async () => {
+    setStatus("🕵️ Fırsat Avcısı Ajanı internetteki sıcak indirimleri araştırıyor, metin ve afişlerini hazırlıyor...");
+    try {
+      const res = await fetch("/api/cron/auto-scout");
+      const data = await res.json();
+      if (data.success) {
+        setStatus(`✅ Fırsat Avcısı ${data.added} yeni gerçek fırsat buldu ve "ONAY BEKLİYOR" havuzuna ekledi! Aşağıdan onaylayıp sosyal medyada paylaşabilirsiniz.`);
+        setActiveTab("products");
+        loadDashboard();
+      } else setStatus(`❌ Hata: ${data.error}`);
+    } catch (e: any) {
+      setStatus(`❌ Bağlantı Hatası: ${e.message}`);
+    }
+  };
+
   const handleGenerateAI = async () => {
     if (!form.title || !form.price) {
       setStatus('❌ Yapay zekânın yazması için önce Ürün Başlığı ve Fiyatını girin.');
@@ -585,7 +601,16 @@ export default function AdminPage() {
       
       {(activeTab as string) === "scout" && (
         <form onSubmit={handleRunScout} className="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-          <h2 className="text-lg font-bold">🕵️ Fırsat Avcısı Ajanı (Otomatik Kampanya & RSS/XML Tarayıcı)</h2>
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <p className="font-bold text-sm text-amber-950">🚀 Tek Tıkla Otomatik Fırsat Avı Başlat</p>
+              <p className="text-xs text-amber-800">Ajan sizin yerinize güncel indirim kaynaklarını tarar, komisyon kodunuzu (harbifirsat0d-21) ekler ve onay havuzuna düşürür.</p>
+            </div>
+            <button type="button" onClick={handleAutoHunt} className="bg-amber-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-amber-700">
+              🕵️ Şimdi Fırsatları Bul &amp; Getir
+            </button>
+          </div>
+          <h2 className="text-lg font-bold">🕵️ Özel RSS / XML Kaynağı Tara (Otomatik Kampanya & RSS/XML Tarayıcı)</h2>
           <p className="text-xs text-slate-500">
             Herhangi bir fırsat/kampanya RSS veya XML besleme adresini girin. Fırsat Avcısı ürünleri inceler, Gemini AI ile Türkçe başlık/açıklama/sosyal medya metni hazırlar ve <strong>Ürünler &amp; Afiş Stüdyosu</strong> sekmesine <strong>ONAY BEKLİYOR</strong> etiketiyle düşürür.
           </p>

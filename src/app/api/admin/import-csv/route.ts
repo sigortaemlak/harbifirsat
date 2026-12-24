@@ -25,7 +25,7 @@ export async function POST(req: Request) {
       mergedMap.set(key, { ...existing, ...row });
     });
 
-    const formatted = Array.from(mergedMap.values()).map((row: any, idx: number) => {
+    const formatted = Array.from(mergedMap.values()).map((row: any) => {
       let title = '', price = 0, oldPrice = 0, image = '', category = '', stock = 10, desc = '';
 
       for (const [kRaw, vRaw] of Object.entries(row)) {

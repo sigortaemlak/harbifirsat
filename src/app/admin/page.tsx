@@ -1,3 +1,4 @@
+import * as XLSX from "xlsx";
 'use client';
 import { useState } from 'react';
 
@@ -123,6 +124,38 @@ export default function AdminPage() {
       setActiveTab("products");
       loadDashboard();
     } else setStatus(`❌ Hata: ${data.error}`);
+  };
+
+  
+  const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setStatus("📊 Excel (.xlsx) dosyası okunuyor ve ürünler mağazaya aktarılıyor...");
+    try {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: "array" });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const items = XLSX.utils.sheet_to_json(firstSheet);
+
+      if (!items || items.length === 0) {
+        setStatus("❌ Excel dosyası boş görünüyor.");
+        return;
+      }
+
+      const res = await fetch("/api/admin/import-csv", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items, password }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatus(`✅ Harika! ${data.count} adet mağaza ürününüz doğrudan Excel dosyasından vitrine eklendi!`);
+        setActiveTab("products");
+        loadDashboard();
+      } else setStatus(`❌ Hata: ${data.error}`);
+    } catch (err: any) {
+      setStatus(`❌ Okuma Hatası: ${err.message}`);
+    }
   };
 
   const handleGenerateAI = async () => {
@@ -252,6 +285,7 @@ export default function AdminPage() {
         <button onClick={() => setActiveTab('add')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'add' ? 'bg-red-600 text-white' : 'bg-white border'}`}>+ Fırsat/Ürün Ekle</button>
         <button onClick={() => setActiveTab('products')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'products' ? 'bg-red-600 text-white' : 'bg-white border'}`}>Ürünler & Afiş Stüdyosu ({products.length})</button>
         <button onClick={() => setActiveTab('csv' as any)} className={`px-4 py-2 rounded-xl text-sm font-bold ${(activeTab as string) === 'csv' ? 'bg-blue-600 text-white' : 'bg-white border'}`}>📊 Excel / CSV Yükle</button>
+        <button onClick={() => setActiveTab('xlsx' as any)} className={`px-4 py-2 rounded-xl text-sm font-bold ${(activeTab as string) === 'xlsx' ? 'bg-blue-600 text-white' : 'bg-white border'}`}>📊 Excel (.xlsx) Yükle</button>
         <button onClick={() => setActiveTab('xml')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'xml' ? 'bg-red-600 text-white' : 'bg-white border'}`}>XML Tedarikçileri ({feeds.length})</button>
         <button onClick={() => setActiveTab('orders')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'orders' ? 'bg-red-600 text-white' : 'bg-white border'}`}>Siparişler ({orders.length})</button>
         <button onClick={() => setActiveTab('social')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'social' ? 'bg-emerald-600 text-white' : 'bg-white border'}`}>📢 Sosyal Medya Ayarları</button>
@@ -372,6 +406,20 @@ export default function AdminPage() {
           <div className="p-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl text-center space-y-2">
             <input type="file" accept=".csv" onChange={handleCsvUpload} className="text-sm font-medium" />
             <p className="text-[11px] text-slate-400">Desteklenen sütun başlıkları: Ürün Adı, Satış Fiyatı, Piyasa Satış Fiyatı, Görsel 1, Kategori, Stok, Ürün Açıklaması</p>
+          </div>
+        </div>
+      )}
+
+      
+      {(activeTab as string) === "xlsx" && (
+        <div className="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+          <h2 className="text-lg font-bold">📊 Trendyol &amp; Hepsiburada Doğrudan Excel (.xlsx) Yükleme</h2>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Trendyol veya Hepsiburada satıcı panelinizden indirdiğiniz <strong>.xlsx</strong> dosyasını hiç dönüştürmeden doğrudan aşağıdan seçin. Sistem ürün adı, fiyat, kategori, stok ve görsel sütunlarını otomatik okuyup mağazanıza (Sepete Ekle) aktarır.
+          </p>
+          <div className="p-6 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl text-center space-y-2">
+            <input type="file" accept=".xlsx,.xls,.csv" onChange={handleExcelUpload} className="text-sm font-semibold" />
+            <p className="text-[11px] text-slate-400">İndirdiğiniz Ürünleriniz_...xlsx veya UrunBilgisi-...xlsx dosyasını doğrudan seçebilirsiniz.</p>
           </div>
         </div>
       )}

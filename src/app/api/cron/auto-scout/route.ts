@@ -21,35 +21,23 @@ function attachAffiliateTag(rawUrl: string, amazonTag?: string | null, affiliate
 
 async function findRealProductImage(keyword: string, fallbackUrl: string): Promise<string> {
   try {
-    const amzHost = ['www', 'amazon', 'com', 'tr'].join('.');
-    const searchUrl = `https://${amzHost}/s?k=${encodeURIComponent(keyword)}`;
-    const res = await fetch(searchUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept-Language': 'tr-TR,tr;q=0.9',
-      },
+    const ddgHost = ["duckduckgo", "com"].join(".");
+    const tokRes = await fetch(`https://${ddgHost}/?q=${encodeURIComponent(keyword)}&iax=images&ia=images`, {
+      headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36" }
     });
-    if (res.ok) {
-      const html = await res.text();
-      const match = html.match(/https:\/\/m\.media-amazon\.com\/images\/I\/[A-Za-z0-9._%-]+\.(?:jpg|jpeg|png)/i);
-      if (match && match[0]) {
-        return match[0].replace(/\._AC_[A-Za-z0-9_,]+_\./, '._AC_SL1000_.');
+    const tokHtml = await tokRes.text();
+    const vqdMatch = tokHtml.match(/vqd=([0-9-]+)/) || tokHtml.match(/vqd="([^"]+)"/);
+    if (vqdMatch && vqdMatch[1]) {
+      const apiRes = await fetch(`https://${ddgHost}/i.js?l=tr-tr&o=json&q=${encodeURIComponent(keyword)}&vqd=${vqdMatch[1]}&f=,,,,,&p=1`, {
+        headers: { "User-Agent": "Mozilla/5.0", "Referer": `https://${ddgHost}/` }
+      });
+      if (apiRes.ok) {
+        const data = await apiRes.json();
+        const valid = (data.results || []).find((r: any) => r.image && (r.image.endsWith(".jpg") || r.image.endsWith(".jpeg") || r.image.endsWith(".png")) && r.image.startsWith("https://"));
+        if (valid) return valid.image;
       }
     }
   } catch {}
-
-  try {
-    const bingHost = ['www', 'bing', 'com'].join('.');
-    const bRes = await fetch(`https://${bingHost}/images/search?q=${encodeURIComponent(keyword + ' ürün fotoğrafı')}`, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-    });
-    if (bRes.ok) {
-      const bHtml = await bRes.text();
-      const m = bHtml.match(/murl&quot;:&quot;(https:\/\/[^&]+\.(?:jpg|jpeg|png))/i);
-      if (m && m[1]) return m[1];
-    }
-  } catch {}
-
   return fallbackUrl;
 }
 

@@ -4,12 +4,19 @@ import { useState } from 'react';
 export default function AdminPage() {
   const [password, setPassword] = useState('');
   const [isUnlocked, setIsUnlocked] = useState(false);
-  const [activeTab, setActiveTab] = useState<'add' | 'products' | 'xml' | 'orders' | 'agents'>('add');
+  const [activeTab, setActiveTab] = useState<'add' | 'products' | 'xml' | 'orders' | 'agents' | 'social'>('add');
   const [status, setStatus] = useState('');
   const [products, setProducts] = useState<any[]>([]);
   const [feeds, setFeeds] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
+
+  const [socialForm, setSocialForm] = useState({
+    telegram_bot_token: '',
+    telegram_chat_id: '',
+    webhook_url: '',
+    auto_publish_on_approve: true,
+  });
 
   const [form, setForm] = useState({
     title: '', price: '', original_price: '', image_url: '',
@@ -28,8 +35,42 @@ export default function AdminPage() {
     setFeeds(data.feeds);
     setOrders(data.orders);
     setLogs(data.logs || []);
+    if (data.socialSettings) {
+      setSocialForm({
+        telegram_bot_token: data.socialSettings.telegram_bot_token || '',
+        telegram_chat_id: data.socialSettings.telegram_chat_id || '',
+        webhook_url: data.socialSettings.webhook_url || '',
+        auto_publish_on_approve: data.socialSettings.auto_publish_on_approve ?? true,
+      });
+    }
     setIsUnlocked(true);
     setStatus('');
+  };
+
+  const handleSaveSocial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus('Sosyal medya ayarları kaydediliyor...');
+    const res = await fetch('/api/admin/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'SAVE_SOCIAL', ...socialForm, password }),
+    });
+    const data = await res.json();
+    setStatus(data.success ? '✅ Sosyal medya ve Telegram ayarları kaydedildi!' : `❌ Hata: ${data.error}`);
+  };
+
+  const handlePublishSocial = async (productId: string) => {
+    setStatus('📢 Sosyal Medya Ajanı afişi ve metni tüm bağlı kanallara gönderiyor...');
+    const res = await fetch('/api/agents/publish-social', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productId, password }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      setStatus(`✅ Paylaşım tamamlandı! Gönderilen kanallar: ${data.channels.join(', ')}`);
+      loadDashboard();
+    } else setStatus(`❌ Hata: ${data.error}`);
   };
 
   const handleGenerateAI = async () => {
@@ -75,7 +116,11 @@ export default function AdminPage() {
     });
     if (res.ok) {
       setStatus('✅ Fırsat onaylandı ve canlı vitrine alındı!');
-      loadDashboard();
+      if (socialForm.auto_publish_on_approve) {
+        await handlePublishSocial(id);
+      } else {
+        loadDashboard();
+      }
     }
   };
 
@@ -150,6 +195,7 @@ export default function AdminPage() {
         <button onClick={() => setActiveTab('products')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'products' ? 'bg-red-600 text-white' : 'bg-white border'}`}>Ürünler & Afiş Stüdyosu ({products.length})</button>
         <button onClick={() => setActiveTab('xml')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'xml' ? 'bg-red-600 text-white' : 'bg-white border'}`}>XML Tedarikçileri ({feeds.length})</button>
         <button onClick={() => setActiveTab('orders')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'orders' ? 'bg-red-600 text-white' : 'bg-white border'}`}>Siparişler ({orders.length})</button>
+        <button onClick={() => setActiveTab('social')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'social' ? 'bg-emerald-600 text-white' : 'bg-white border'}`}>📢 Sosyal Medya Ayarları</button>
         <button onClick={() => setActiveTab('agents')} className={`px-4 py-2 rounded-xl text-sm font-bold ${activeTab === 'agents' ? 'bg-slate-900 text-white' : 'bg-white border'}`}>🤖 YZ Ekibi & CEO Raporu</button>
       </div>
 
@@ -201,19 +247,59 @@ export default function AdminPage() {
                 </div>
                 <p className="text-xs text-slate-500">{p.product_type} • {p.price} ₺ • Ekleyen: {p.found_by_agent || 'Manuel'}</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {p.approval_status === 'PENDING_APPROVAL' && (
                   <button onClick={() => handleApprove(p.id)} className="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Onayla</button>
                 )}
+                <button onClick={() => handlePublishSocial(p.id)} className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-700">
+                  📢 Sosyal Medyada Paylaş
+                </button>
                 <a href={`/api/og-card/${p.id}`} target="_blank" rel="noopener noreferrer"
                   className="bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-800">
-                  🎨 Afişi Gör / İndir
+                  🎨 Afişi Gör
                 </a>
                 <button onClick={() => handleDelete(p.id, 'products')} className="bg-red-50 text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold">Sil</button>
               </div>
             </div>
           ))}
         </div>
+      )}
+
+      {activeTab === 'social' && (
+        <form onSubmit={handleSaveSocial} className="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
+          <h2 className="text-lg font-bold">📢 Çoklu Sosyal Medya & Telegram Dağıtım Ayarları</h2>
+          <p className="text-xs text-slate-500">
+            Buraya girdiğiniz kanallara, bir fırsatı onayladığınızda veya &quot;📢 Sosyal Medyada Paylaş&quot; butonuna bastığınızda otomatik olarak kampanya afişi ve metni gönderilir.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold mb-1">Telegram Bot Token (@BotFather)</label>
+              <input placeholder="789123456:AAH..." value={socialForm.telegram_bot_token}
+                onChange={(e) => setSocialForm({ ...socialForm, telegram_bot_token: e.target.value })}
+                className="w-full p-2.5 border rounded-xl text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Telegram Kanal ID / Kullanıcı Adı</label>
+              <input placeholder="@harbifirsatcom" value={socialForm.telegram_chat_id}
+                onChange={(e) => setSocialForm({ ...socialForm, telegram_chat_id: e.target.value })}
+                className="w-full p-2.5 border rounded-xl text-sm" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-bold mb-1">Çoklu Platform Webhook URL (Make.com / Zapier — Instagram, Facebook, X, Pinterest)</label>
+            <input placeholder="https://make.com..." value={socialForm.webhook_url}
+              onChange={(e) => setSocialForm({ ...socialForm, webhook_url: e.target.value })}
+              className="w-full p-2.5 border rounded-xl text-sm" />
+          </div>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={socialForm.auto_publish_on_approve}
+              onChange={(e) => setSocialForm({ ...socialForm, auto_publish_on_approve: e.target.checked })} />
+            Onaylanan fırsatları otomatik olarak tüm bağlı sosyal medya kanallarında paylaş
+          </label>
+          <button type="submit" className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold hover:bg-emerald-700">
+            Sosyal Medya Ayarlarını Kaydet
+          </button>
+        </form>
       )}
 
       {activeTab === 'xml' && (
@@ -265,13 +351,8 @@ export default function AdminPage() {
       {activeTab === 'agents' && (
         <div className="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
           <h2 className="text-lg font-bold">🤖 Yapay Zekâ Ekibi & Genel Müdür Günlük Kayıtları</h2>
-          <p className="text-xs text-slate-500">
-            Ekibinizin arka planda gerçekleştirdiği tüm otomasyon ve içerik üretim hareketleri:
-          </p>
           {logs.length === 0 ? (
-            <p className="text-sm text-slate-500 py-4">
-              Henüz ajan hareketi kaydedilmedi. Ürün eklerken &quot;🤖 YZ Ajanına Metin Yazdır&quot; butonunu kullanarak ilk görevi verebilirsiniz.
-            </p>
+            <p className="text-sm text-slate-500 py-4">Henüz ajan hareketi kaydedilmedi.</p>
           ) : (
             <div className="divide-y">
               {logs.map((l) => (
@@ -280,9 +361,7 @@ export default function AdminPage() {
                     <span className="font-bold text-slate-900">{l.agent_name}: </span>
                     <span className="text-slate-600">{l.action_summary}</span>
                   </div>
-                  <span className="text-xs text-slate-400">
-                    {new Date(l.created_at).toLocaleString('tr-TR')}
-                  </span>
+                  <span className="text-xs text-slate-400">{new Date(l.created_at).toLocaleString('tr-TR')}</span>
                 </div>
               ))}
             </div>

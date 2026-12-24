@@ -7,15 +7,19 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Yetkisiz' }, { status: 401 });
   }
   const supabaseAdmin = getAdminSupabase();
-  const [productsRes, feedsRes, ordersRes] = await Promise.all([
+  const [productsRes, feedsRes, ordersRes, logsRes, socialRes] = await Promise.all([
     supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }).limit(200),
     supabaseAdmin.from('xml_feeds').select('*').order('created_at', { ascending: false }),
     supabaseAdmin.from('orders').select('*').order('created_at', { ascending: false }).limit(100),
+    supabaseAdmin.from('agent_logs').select('*').order('created_at', { ascending: false }).limit(30),
+    supabaseAdmin.from('social_settings').select('*').eq('id', 1).single(),
   ]);
   return NextResponse.json({
     products: productsRes.data || [],
     feeds: feedsRes.data || [],
     orders: ordersRes.data || [],
+    logs: logsRes.data || [],
+    socialSettings: socialRes.data || {},
   });
 }
 
@@ -27,7 +31,28 @@ export async function POST(req: Request) {
     }
     const supabaseAdmin = getAdminSupabase();
 
-    // Yeni XML Tedarikçisi Kaydet ve Senkronize Et
+    if (body.action === 'SAVE_SOCIAL') {
+      const { error } = await supabaseAdmin.from('social_settings').upsert([{
+        id: 1,
+        telegram_bot_token: body.telegram_bot_token || null,
+        telegram_chat_id: body.telegram_chat_id || null,
+        webhook_url: body.webhook_url || null,
+        auto_publish_on_approve: Boolean(body.auto_publish_on_approve),
+        updated_at: new Date().toISOString(),
+      }]);
+      if (error) throw error;
+      return NextResponse.json({ success: true });
+    }
+
+    if (body.action === 'APPROVE_PRODUCT') {
+      const { error } = await supabaseAdmin
+        .from('products')
+        .update({ approval_status: 'APPROVED', is_active: true })
+        .eq('id', body.id);
+      if (error) throw error;
+      return NextResponse.json({ success: true });
+    }
+
     if (body.action === 'ADD_FEED') {
       const { error } = await supabaseAdmin.from('xml_feeds').upsert([{
         supplier_name: body.supplierName,
@@ -43,7 +68,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, synced: syncData.synced || 0 });
     }
 
-    // Tüm Kayıtlı XML Tedarikçilerini Güncelle
     if (body.action === 'SYNC_ALL') {
       const origin = new URL(req.url).origin;
       const syncRes = await fetch(`${origin}/api/cron/sync-xml`, { method: 'POST' });
@@ -51,10 +75,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, synced: syncData.synced || 0 });
     }
 
-    // Tekli Fırsat veya Ürün Ekle
     const { error } = await supabaseAdmin.from('products').insert([{
       title: body.title,
       description: body.description,
+      social_caption: body.social_caption || null,
       price: Number(body.price),
       original_price: body.original_price ? Number(body.original_price) : null,
       image_url: body.image_url,
@@ -62,6 +86,7 @@ export async function POST(req: Request) {
       product_type: body.product_type,
       affiliate_url: body.product_type === 'AFFILIATE' ? body.affiliate_url : null,
       stock: body.product_type === 'DROPSHIPPING' ? Number(body.stock || 10) : 999,
+      approval_status: 'APPROVED',
       is_active: true,
     }]);
 

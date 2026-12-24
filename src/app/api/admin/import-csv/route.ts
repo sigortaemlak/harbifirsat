@@ -66,7 +66,7 @@ export async function POST(req: Request) {
         found_by_agent: 'Mağaza Excel Aktarımı',
         is_active: true,
       };
-    }).filter(Boolean);
+    }).filter((item): item is NonNullable<typeof item> => item !== null);
 
     if (formatted.length === 0) {
       return NextResponse.json({ error: `Ürün adı bulunamadı. Sütunlar: ${Object.keys(items[0] || {}).slice(0, 8).join(', ')}` }, { status: 400 });

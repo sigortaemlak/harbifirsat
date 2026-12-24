@@ -434,7 +434,7 @@ export default function AdminPage() {
             Satıcı panelinizden indirdiğiniz Excel dosyasını <strong>CSV (Virgülle veya Noktalı Virgülle Ayrılmış)</strong> olarak kaydedip aşağıdan seçin. Sistem ürün adı, fiyat, kategori, stok ve görsel sütunlarını otomatik tanıyıp mağazanıza (Sepete Ekle) ekler.
           </p>
           <div className="p-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl text-center space-y-2">
-            <input type="file" accept=".csv" onChange={handleCsvUpload} className="text-sm font-medium" />
+            <input type="file"  onChange={handleCsvUpload} className="text-sm font-medium" />
             <p className="text-[11px] text-slate-400">Desteklenen sütun başlıkları: Ürün Adı, Satış Fiyatı, Piyasa Satış Fiyatı, Görsel 1, Kategori, Stok, Ürün Açıklaması</p>
           </div>
         </div>

@@ -188,6 +188,53 @@ export default function AdminPage() {
     }
   };
 
+  
+  const uploadMultipleExcelFiles = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    setStatus("📊 " + files.length + " Excel dosyası taranıyor ve birleştiriliyor...");
+    try {
+      let allRows: any[] = [];
+      for (const f of files) {
+        const buf = await f.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const matrix: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+        let headerRowIdx = 0;
+        for (let i = 0; i < Math.min(10, matrix.length); i++) {
+          const rowStr = (matrix[i] || []).join(" ").toLowerCase();
+          if (rowStr.includes("barkod") || rowStr.includes("ürün") || rowStr.includes("urun") || rowStr.includes("fiyat") || rowStr.includes("sku")) {
+            headerRowIdx = i;
+            break;
+          }
+        }
+        const rows = XLSX.utils.sheet_to_json(sheet, { range: headerRowIdx });
+        allRows = allRows.concat(rows);
+      }
+
+      if (!allRows.length) {
+        setStatus("❌ Excel dosyalarında okunabilir satır bulunamadı.");
+        return;
+      }
+
+      const res = await fetch("/api/admin/import-csv", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: allRows, password }),
+      });
+      const d = await res.json();
+      if (d.success) {
+        setStatus("✅ Harika! " + d.count + " adet mağaza ürününüz vitrine eklendi!");
+        setActiveTab("products");
+        loadDashboard();
+      } else {
+        setStatus("❌ Hata: " + d.error);
+      }
+    } catch (err: any) {
+      setStatus("❌ Okuma Hatası: " + err.message);
+    }
+  };
+
   const handleGenerateAI = async () => {
     if (!form.title || !form.price) {
       setStatus('❌ Yapay zekânın yazması için önce Ürün Başlığı ve Fiyatını girin.');
@@ -433,9 +480,17 @@ export default function AdminPage() {
           <p className="text-xs text-slate-600 leading-relaxed">
             Satıcı panelinizden indirdiğiniz Excel dosyasını <strong>CSV (Virgülle veya Noktalı Virgülle Ayrılmış)</strong> olarak kaydedip aşağıdan seçin. Sistem ürün adı, fiyat, kategori, stok ve görsel sütunlarını otomatik tanıyıp mağazanıza (Sepete Ekle) ekler.
           </p>
-          <div className="p-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl text-center space-y-2">
-            <input type="file"  onChange={handleCsvUpload} className="text-sm font-medium" />
-            <p className="text-[11px] text-slate-400">Desteklenen sütun başlıkları: Ürün Adı, Satış Fiyatı, Piyasa Satış Fiyatı, Görsel 1, Kategori, Stok, Ürün Açıklaması</p>
+          <div
+            onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+            onDrop={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (e.dataTransfer.files?.length) uploadMultipleExcelFiles(e.dataTransfer.files);
+            }}
+            className="p-8 bg-blue-50 border-2 border-dashed border-blue-400 rounded-xl text-center space-y-3"
+          >
+            <p className="text-sm font-bold text-blue-900">📥 2 veya daha fazla Excel (.xlsx) dosyasını birlikte seçip bu mavi kutunun içine sürükleyip bırakın</p>
+            <input type="file" multiple onChange={(e) => { if (e.target.files?.length) uploadMultipleExcelFiles(e.target.files); }} className="text-sm font-semibold" />
           </div>
         </div>
       )}

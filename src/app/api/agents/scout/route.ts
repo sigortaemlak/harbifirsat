@@ -57,7 +57,7 @@ export async function POST(req: Request) {
       await supabaseAdmin.from('scout_sources').insert([{
         source_name: slugName,
         feed_url: feedUrl,
-        category: detectSmartCategory(title, slugName),
+        category: detectSmartCategory(rawTitle, slugName),
         is_active: true,
       }]);
     }
@@ -101,7 +101,7 @@ export async function POST(req: Request) {
         price,
         original_price: oldPrice > price ? oldPrice : Number((price * 1.2).toFixed(2)),
         image_url: image,
-        category: detectSmartCategory(title, slugName),
+        category: detectSmartCategory(rawTitle, slugName),
         product_type: 'AFFILIATE',
         affiliate_url: link,
         approval_status: 'PENDING_APPROVAL',

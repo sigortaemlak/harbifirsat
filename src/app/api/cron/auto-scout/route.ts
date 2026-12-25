@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
+import { XMLParser } from 'fast-xml-parser';
 
 async function fetchViaProAgent(targetUrl: string, scraperKey: string) {
   const apiHost = ['api', 'scraperapi', 'com'].join('.');
@@ -11,13 +12,6 @@ async function fetchViaProAgent(targetUrl: string, scraperKey: string) {
 
 export async function GET() {
   try {
-    const scraperKey = process.env.SCRAPER_API_KEY;
-    if (!scraperKey) {
-      return NextResponse.json({
-        error: 'Vercel üzerinde SCRAPER_API_KEY tanımlı değil!',
-      }, { status: 500 });
-    }
-
     const supabaseAdmin = getAdminSupabase();
     const { data: settings } = await supabaseAdmin
       .from('social_settings')
@@ -26,69 +20,137 @@ export async function GET() {
       .single();
 
     const amazonTag = settings?.amazon_tag?.trim() || 'harbifirsat0d-21';
-    const amzHost = ['www', 'amazon', 'com', 'tr'].join('.');
-
-    const categoryUrls = [
-      { url: `https://${amzHost}/gp/bestsellers/electronics`, cat: 'Elektronik' },
-      { url: `https://${amzHost}/gp/bestsellers/kitchen`, cat: 'Ev & Mutfak' },
-      { url: `https://${amzHost}/gp/bestsellers/hpc`, cat: 'Kişisel Bakım' },
-    ];
-
-    const chosen = categoryUrls[Math.floor(Math.random() * categoryUrls.length)];
-    const listHtml = await fetchViaProAgent(chosen.url, scraperKey);
-
-    if (!listHtml) {
-      return NextResponse.json({ error: 'Amazon listesine şu an ulaşılamadı, tekrar deneyin.' }, { status: 502 });
-    }
-
-    const asins = Array.from(new Set([...listHtml.matchAll(/\/dp\/([A-Z0-9]{10})/g)].map(m => m[1]))).slice(0, 8);
     let totalAdded = 0;
 
-    for (const asin of asins) {
-      if (totalAdded >= 4) break;
-      const prodUrl = `https://${amzHost}/dp/${asin}`;
-      const affUrl = `${prodUrl}?tag=${amazonTag}`;
+    // 1. ReklamAction / Admitad gibi kayıtlı XML Ürün Beslemelerini (scout_sources) tara
+    const { data: dbSources } = await supabaseAdmin
+      .from('scout_sources')
+      .select('*')
+      .eq('is_active', true);
 
-      const { data: exists } = await supabaseAdmin
-        .from('products')
-        .select('id')
-        .eq('affiliate_url', affUrl)
-        .maybeSingle();
+    if (dbSources && dbSources.length > 0) {
+      const parser = new XMLParser({ ignoreAttributes: false });
+      for (const src of dbSources) {
+        try {
+          const res = await fetch(src.feed_url, { cache: 'no-store' });
+          if (!res.ok) continue;
+          const parsed = parser.parse(await res.text());
+          const root = parsed.rss?.channel || parsed.feed || parsed.urunler || parsed.products || Object.values(parsed)[0];
+          const rawItems = root?.item || root?.entry || root?.urun || root?.product || [];
+          const itemsArray = (Array.isArray(rawItems) ? rawItems : [rawItems]).slice(0, 10);
 
-      if (exists) continue;
+          for (const item of itemsArray) {
+            if (totalAdded >= 5) break;
+            const title = String(item.title || item['g:title'] || item.ad || item.baslik || '').trim();
+            const link = String(item.link?.['@_href'] || item.link || item['g:link'] || item.url || '').trim();
+            const image = String(
+              item['g:image_link'] ||
+              item['media:content']?.['@_url'] ||
+              item.enclosure?.['@_url'] ||
+              item.resim ||
+              item.image ||
+              ''
+            ).trim();
 
-      const prodHtml = await fetchViaProAgent(prodUrl, scraperKey);
-      if (!prodHtml) continue;
+            const rawPrice = String(item['g:sale_price'] || item['g:price'] || item.fiyat || item.price || '0');
+            const price = parseFloat(rawPrice.replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
+            const rawOldPrice = String(item['g:price'] || item.eski_fiyat || '0');
+            const oldPrice = parseFloat(rawOldPrice.replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
 
-      const title = (prodHtml.match(/id="productTitle"[^>]*>\s*([^<]+)\s*</i)?.[1] || '').trim();
-      const image = prodHtml.match(/"hiRes"\s*:\s*"(https:\/\/m\.media-amazon\.com\/images\/I\/[^"]+)"/i)?.[1]
-        || prodHtml.match(/"large"\s*:\s*"(https:\/\/m\.media-amazon\.com\/images\/I\/[^"]+)"/i)?.[1];
-      const priceStr = prodHtml.match(/class="a-price-whole">([0-9.]+)/i)?.[1];
-      const price = priceStr ? parseFloat(priceStr.replace(/\./g, '')) : 0;
+            if (!title || !link || !image || !price) continue;
 
-      if (!title || !image || !price) continue;
+            const { data: exists } = await supabaseAdmin
+              .from('products')
+              .select('id')
+              .eq('affiliate_url', link)
+              .maybeSingle();
 
-      const { error } = await supabaseAdmin.from('products').insert([{
-        title: title.slice(0, 140),
-        description: `${title} — Amazon Türkiye çok satanlar listesinde yer alan güncel fırsat ürünü. Doğrudan satıcı sayfasından inceleyip güvenle sipariş verebilirsiniz.`,
-        social_caption: `🔥 ${title.slice(0, 90)}\n\n💰 Fırsat Fiyatı: ${price.toLocaleString('tr-TR')} ₺\n#harbifırsat #indirim #amazonfırsatları`,
-        price,
-        original_price: Number((price * 1.18).toFixed(2)),
-        image_url: image,
-        category: chosen.cat,
-        product_type: 'AFFILIATE',
-        affiliate_url: affUrl,
-        approval_status: 'PENDING_APPROVAL',
-        found_by_agent: 'Kıdemli E-Ticaret Veri Ajanı',
-        is_active: true,
-      }]);
+            if (exists) continue;
 
-      if (!error) totalAdded++;
+            const { error } = await supabaseAdmin.from('products').insert([{
+              title: title.slice(0, 140),
+              description: `${title} — ${src.source_name} resmi mağaza kampanyası. Güvenle inceleyip sipariş verebilirsiniz.`,
+              social_caption: `🔥 ${title.slice(0, 90)}\n\n💰 Fırsat Fiyatı: ${price.toLocaleString('tr-TR')} ₺\n#harbifırsat #indirim #kampanya`,
+              price,
+              original_price: oldPrice > price ? oldPrice : Number((price * 1.2).toFixed(2)),
+              image_url: image,
+              category: src.category || 'Moda & Giyim',
+              product_type: 'AFFILIATE',
+              affiliate_url: link,
+              approval_status: 'PENDING_APPROVAL',
+              found_by_agent: `${src.source_name} XML Ajanı`,
+              is_active: true,
+            }]);
+
+            if (!error) totalAdded++;
+          }
+        } catch {}
+      }
+    }
+
+    // 2. Amazon Türkiye Çok Satanlar Taraması (ScraperAPI)
+    const scraperKey = process.env.SCRAPER_API_KEY;
+    if (totalAdded < 4 && scraperKey) {
+      const amzHost = ['www', 'amazon', 'com', 'tr'].join('.');
+      const categoryUrls = [
+        { url: `https://${amzHost}/gp/bestsellers/electronics`, cat: 'Elektronik' },
+        { url: `https://${amzHost}/gp/bestsellers/kitchen`, cat: 'Ev & Mutfak' },
+        { url: `https://${amzHost}/gp/bestsellers/hpc`, cat: 'Kişisel Bakım' },
+      ];
+
+      const chosen = categoryUrls[Math.floor(Math.random() * categoryUrls.length)];
+      const listHtml = await fetchViaProAgent(chosen.url, scraperKey);
+
+      if (listHtml) {
+        const asins = Array.from(new Set([...listHtml.matchAll(/\/dp\/([A-Z0-9]{10})/g)].map(m => m[1]))).slice(0, 8);
+
+        for (const asin of asins) {
+          if (totalAdded >= 5) break;
+          const prodUrl = `https://${amzHost}/dp/${asin}`;
+          const affUrl = `${prodUrl}?tag=${amazonTag}`;
+
+          const { data: exists } = await supabaseAdmin
+            .from('products')
+            .select('id')
+            .eq('affiliate_url', affUrl)
+            .maybeSingle();
+
+          if (exists) continue;
+
+          const prodHtml = await fetchViaProAgent(prodUrl, scraperKey);
+          if (!prodHtml) continue;
+
+          const title = (prodHtml.match(/id="productTitle"[^>]*>\s*([^<]+)\s*</i)?.[1] || '').trim();
+          const image = prodHtml.match(/"hiRes"\s*:\s*"(https:\/\/m\.media-amazon\.com\/images\/I\/[^"]+)"/i)?.[1]
+            || prodHtml.match(/"large"\s*:\s*"(https:\/\/m\.media-amazon\.com\/images\/I\/[^"]+)"/i)?.[1];
+          const priceStr = prodHtml.match(/class="a-price-whole">([0-9.]+)/i)?.[1];
+          const price = priceStr ? parseFloat(priceStr.replace(/\./g, '')) : 0;
+
+          if (!title || !image || !price) continue;
+
+          const { error } = await supabaseAdmin.from('products').insert([{
+            title: title.slice(0, 140),
+            description: `${title} — Amazon Türkiye çok satanlar listesinde yer alan güncel fırsat ürünü. Doğrudan satıcı sayfasından inceleyip güvenle sipariş verebilirsiniz.`,
+            social_caption: `🔥 ${title.slice(0, 90)}\n\n💰 Fırsat Fiyatı: ${price.toLocaleString('tr-TR')} ₺\n#harbifırsat #indirim #amazonfırsatları`,
+            price,
+            original_price: Number((price * 1.18).toFixed(2)),
+            image_url: image,
+            category: chosen.cat,
+            product_type: 'AFFILIATE',
+            affiliate_url: affUrl,
+            approval_status: 'PENDING_APPROVAL',
+            found_by_agent: 'Kıdemli E-Ticaret Veri Ajanı',
+            is_active: true,
+          }]);
+
+          if (!error) totalAdded++;
+        }
+      }
     }
 
     await supabaseAdmin.from('agent_logs').insert([{
-      agent_name: 'Kıdemli E-Ticaret Veri Ajanı',
-      action_summary: `${chosen.cat} kategorisi tarandı: ${totalAdded} adet birebir fotoğraflı Amazon Türkiye ürünü onay havuzuna eklendi.`,
+      agent_name: 'Kıdemli Çoklu Mağaza Veri Ajanı',
+      action_summary: `Otomatik tarama tamamlandı: ${totalAdded} adet birebir fotoğraflı fırsat ürünü onay havuzuna eklendi.`,
       items_processed: totalAdded,
     }]);
 

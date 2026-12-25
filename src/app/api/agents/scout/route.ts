@@ -1,5 +1,4 @@
 import { detectSmartCategory } from "@/lib/categorize";
-import { detectSmartCategory } from "@/lib/categorize";
 import { NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { XMLParser } from 'fast-xml-parser';

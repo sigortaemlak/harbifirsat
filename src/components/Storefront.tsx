@@ -2,16 +2,14 @@
 
 import React, { useMemo, useState } from 'react';
 import {
-  ShoppingBag,
   ExternalLink,
   Search,
   Tag,
   X,
-  Trash2,
-  CheckCircle2,
-  ShieldCheck,
   SlidersHorizontal,
   ArrowRight,
+  Send,
+  ShieldCheck,
 } from 'lucide-react';
 import { STORE_CATEGORIES } from '@/lib/categorize';
 
@@ -19,57 +17,6 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
   const [selectedCat, setSelectedCat] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'NEWEST' | 'DISCOUNT' | 'PRICE_ASC' | 'PRICE_DESC'>('NEWEST');
-
-  const [cart, setCart] = useState<any[]>([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [customerName, setCustomerName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [customerAddress, setCustomerAddress] = useState('');
-  const [orderStatus, setOrderStatus] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const addToCart = (product: any) => {
-    setCart((prev) => {
-      const existing = prev.find((i) => i.id === product.id);
-      if (existing) return prev.map((i) => (i.id === product.id ? { ...i, qty: i.qty + 1 } : i));
-      return [...prev, { ...product, qty: 1 }];
-    });
-    setIsCartOpen(true);
-  };
-
-  const removeFromCart = (id: string) => setCart((prev) => prev.filter((i) => i.id !== id));
-  const cartTotal = cart.reduce((acc, item) => acc + Number(item.price) * item.qty, 0);
-
-  const handleCheckout = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (cart.length === 0) return;
-    setIsSubmitting(true);
-    setOrderStatus('⏳ Sipariş oluşturuluyor...');
-    try {
-      const res = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customer_name: customerName,
-          customer_email: customerEmail,
-          customer_phone: customerPhone,
-          customer_address: customerAddress,
-          items: cart,
-          total_amount: cartTotal,
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setOrderStatus(`✅ ${data.message} (Sipariş No: ${data.merchant_oid})`);
-        setCart([]);
-      } else setOrderStatus(`❌ Hata: ${data.error}`);
-    } catch (err: any) {
-      setOrderStatus(`❌ Bağlantı Hatası: ${err.message}`);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { ALL: initialProducts.length };
@@ -144,23 +91,22 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
               </h3>
             </a>
             <div className="pt-1 flex items-baseline gap-2">
-              <span className="text-xl font-black text-red-600">{Number(item.price).toLocaleString('tr-TR')} ₺</span>
+              <span className="text-xl font-black text-red-600">{Number(item.price).toLocaleString('tr-TR')} TL</span>
               {hasDiscount && (
-                <span className="text-xs text-slate-400 line-through font-medium">{Number(item.original_price).toLocaleString('tr-TR')} ₺</span>
+                <span className="text-xs text-slate-400 line-through font-medium">{Number(item.original_price).toLocaleString('tr-TR')} TL</span>
               )}
             </div>
           </div>
         </div>
         <div className="px-4 pb-4 pt-1">
-          {item.product_type === 'AFFILIATE' ? (
-            <a href={item.affiliate_url} target="_blank" rel="noopener noreferrer" className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-2.5 rounded-xl text-sm font-bold hover:bg-blue-700 transition-colors shadow-sm">
-              Fırsata Git <ExternalLink className="w-4 h-4" />
-            </a>
-          ) : (
-            <button onClick={() => addToCart(item)} className="w-full flex items-center justify-center gap-2 bg-red-600 text-white py-2.5 rounded-xl text-sm font-bold hover:bg-red-700 transition-colors shadow-sm">
-              <ShoppingBag className="w-4 h-4" /> Sepete Ekle
-            </button>
-          )}
+          <a
+            href={item.affiliate_url || `/urun/${item.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center justify-center gap-2 bg-red-600 text-white py-2.5 rounded-xl text-sm font-bold hover:bg-red-700 transition-colors shadow-sm"
+          >
+            Fırsata Git <ExternalLink className="w-4 h-4" />
+          </a>
         </div>
       </div>
     );
@@ -168,18 +114,28 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
-      <div className="bg-slate-900 text-white text-xs py-2 px-4 text-center font-medium">
-        🔥 Türkiye&apos;nin Gerçek İndirim &amp; Doğrulanmış Fırsat Vitrini • Günlük Güncel Kampanyalar
+      <div className="bg-slate-900 text-white text-xs py-2 px-4 text-center font-medium flex flex-wrap items-center justify-center gap-2">
+        <span>🔥 Gerçek İndirimin Adresi • Doğrulanmış Resmi Mağaza Kampanyaları</span>
+        <a
+          href="https://t.me"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 bg-sky-500 hover:bg-sky-600 text-white font-bold px-2.5 py-0.5 rounded-full text-[11px] transition-colors"
+        >
+          <Send className="w-3 h-3" /> Telegram Kanalına Katıl
+        </a>
       </div>
+
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <a href="/" className="flex items-center gap-2.5">
             <img src="/logo.png" alt="HarbiFırsat" style={{ height: '42px', width: 'auto' }} />
             <div>
               <span className="font-black text-xl tracking-tight text-slate-900">harbi<span className="text-red-600">fırsat</span></span>
-              <p className="text-[10px] text-slate-500 font-semibold -mt-1">Akıllı İndirim &amp; Fırsat Merkezi</p>
+              <p className="text-[10px] text-slate-500 font-semibold -mt-1">Gerçek İndirimin Adresi</p>
             </div>
           </a>
+
           <div className="flex-1 max-w-md min-w-[220px]">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -197,15 +153,17 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
               )}
             </div>
           </div>
-          <button onClick={() => setIsCartOpen(true)} className="relative flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-800 transition-colors">
-            <ShoppingBag className="w-4 h-4" /> Sepetim
-            {cart.length > 0 && (
-              <span className="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">
-                {cart.reduce((s, i) => s + i.qty, 0)}
-              </span>
-            )}
-          </button>
+
+          <a
+            href="https://t.me"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 bg-sky-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-sky-700 transition-colors shadow-xs"
+          >
+            <Send className="w-3.5 h-3.5" /> Anlık Fırsat Bildirimi
+          </a>
         </div>
+
         <div className="max-w-7xl mx-auto px-4 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
           {STORE_CATEGORIES.map((cat) => {
             const count = categoryCounts[cat.id] || 0;
@@ -278,63 +236,18 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
         )}
       </main>
 
-      {isCartOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex justify-end">
-          <div className="bg-white w-full max-w-md h-full flex flex-col justify-between p-5 overflow-y-auto">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between border-b pb-3">
-                <h3 className="font-black text-lg flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-red-600" /> Alışveriş Sepetim</h3>
-                <button onClick={() => setIsCartOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100"><X className="w-5 h-5" /></button>
-              </div>
-              {cart.length === 0 ? (
-                <p className="text-sm text-slate-500 py-8 text-center">Sepetinizde henüz mağaza ürünü bulunmuyor.</p>
-              ) : (
-                <div className="space-y-3">
-                  {cart.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border">
-                      <img src={c.image_url || '/logo.png'} alt={c.title} className="w-12 h-12 object-contain bg-white rounded-lg p-1" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold truncate">{c.title}</p>
-                        <p className="text-xs text-red-600 font-black">{c.qty} x {Number(c.price).toLocaleString('tr-TR')} ₺</p>
-                      </div>
-                      <button onClick={() => removeFromCart(c.id)} className="text-red-500 p-1"><Trash2 className="w-4 h-4" /></button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {cart.length > 0 && (
-                <form onSubmit={handleCheckout} className="space-y-3 pt-4 border-t">
-                  <div className="flex justify-between font-black text-base">
-                    <span>Toplam Tutar:</span>
-                    <span className="text-red-600">{cartTotal.toLocaleString('tr-TR')} ₺</span>
-                  </div>
-                  <input required placeholder="Adınız Soyadınız" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" />
-                  <input required type="email" placeholder="E-Posta Adresiniz" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" />
-                  <input required placeholder="Telefon Numaranız" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" />
-                  <textarea required rows={2} placeholder="Teslimat Adresiniz" value={customerAddress} onChange={(e) => setCustomerAddress(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" />
-                  {orderStatus && <p className="text-xs font-bold text-slate-700">{orderStatus}</p>}
-                  <button disabled={isSubmitting} type="submit" className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-emerald-700 flex items-center justify-center gap-2">
-                    <CheckCircle2 className="w-4 h-4" /> Güvenli Ödemeye Geç (PayTR)
-                  </button>
-                </form>
-              )}
-            </div>
-            <div className="pt-4 border-t text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" /> 256-Bit SSL Korumalı Alışveriş
-            </div>
-          </div>
-        </div>
-      )}
-
       <footer className="bg-white border-t border-slate-200 mt-12 py-8 px-4">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <img src="/logo.png" alt="HarbiFırsat" style={{ height: '28px', width: 'auto' }} />
-            <span>© {new Date().getFullYear()} HarbiFırsat.com — Tüm Hakları Saklıdır.</span>
+            <span>© {new Date().getFullYear()} HarbiFırsat.com — Gerçek İndirimin Adresi.</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-emerald-700 font-bold">
+            <ShieldCheck className="w-4 h-4" /> Resmi Mağaza &amp; Güvenli Yönlendirme Platformu
           </div>
           <div className="flex flex-wrap gap-4 font-semibold">
             <a href="/hakkimizda" className="hover:text-red-600">Hakkımızda</a>
-            <a href="/sozlesmeler" className="hover:text-red-600">Mesafeli Satış &amp; İade</a>
+            <a href="/sozlesmeler" className="hover:text-red-600">Kullanım Koşulları</a>
             <a href="/sozlesmeler#kvkk" className="hover:text-red-600">Gizlilik ve KVKK</a>
             <a href="/iletisim" className="hover:text-red-600">İletişim &amp; Künye</a>
           </div>

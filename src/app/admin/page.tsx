@@ -445,7 +445,7 @@ export default function AdminPage() {
                 <button onClick={() => handlePublishSocial(p.id)} className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-700">
                   📢 Sosyal Medyada Paylaş
                 </button>
-                <a href={`/api/og-card/${p.id}`} target="_blank" rel="noopener noreferrer"
+                <a href={`/api/og-card/${p.id}/poster.jpg`} target="_blank" rel="noopener noreferrer"
                   className="bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-800">
                   🎨 Afişi Gör
                 </a>

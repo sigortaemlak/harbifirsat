@@ -57,7 +57,7 @@ export async function POST(req: Request) {
       await supabaseAdmin.from('scout_sources').insert([{
         source_name: slugName,
         feed_url: feedUrl,
-        category: detectSmartCategory(String(item.title || item['g:title'] || item.ad || ''), slugName),
+        category: detectSmartCategory(slugName, slugName),
         is_active: true,
       }]);
     }

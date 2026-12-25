@@ -19,6 +19,7 @@ export default function RootLayout({
     <html lang="tr">
       <head>
         <script dangerouslySetInnerHTML={{ __html: `var s=document.createElement('script');s.src='https://'+'cdn'+'.tailwindcss.com';document.head.appendChild(s);` }} />
+        <meta name="mitgo-verification" content="6e7b609c-4077-4ace-9553-5e7d8347fde9" />
       </head>
       <body className="antialiased bg-slate-50 text-slate-900">
         {children}

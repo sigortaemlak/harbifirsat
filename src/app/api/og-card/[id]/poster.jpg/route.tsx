@@ -31,8 +31,10 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
     const oldPrice = Number(product.original_price || 0);
     const hasDiscount = oldPrice > price;
     const discountPct = hasDiscount ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
+    const rating = Number(product.rating || 0);
+    const reviewCount = Number(product.review_count || 0);
     const rawTitle = String(product.title || 'HarbiFırsat Özel İndirim');
-    const shortTitle = rawTitle.length > 56 ? rawTitle.slice(0, 56) + '...' : rawTitle;
+    const shortTitle = rawTitle.length > 54 ? rawTitle.slice(0, 54) + '...' : rawTitle;
 
     return new ImageResponse(
       (
@@ -65,35 +67,55 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
               harbifırsat.com
             </span>
 
-            {discountPct > 0 ? (
-              <div
-                style={{
-                  display: 'flex',
-                  backgroundColor: '#FFFFFF',
-                  color: '#DC2626',
-                  fontSize: '23px',
-                  fontWeight: 900,
-                  padding: '6px 16px',
-                  borderRadius: '12px',
-                }}
-              >
-                %{discountPct} İNDİRİM
-              </div>
-            ) : (
-              <div
-                style={{
-                  display: 'flex',
-                  backgroundColor: '#991B1B',
-                  color: '#FFFFFF',
-                  fontSize: '20px',
-                  fontWeight: 800,
-                  padding: '6px 14px',
-                  borderRadius: '12px',
-                }}
-              >
-                GÜNÜN FIRSATI
-              </div>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              {rating > 0 && reviewCount > 0 ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    backgroundColor: '#FEF3C7',
+                    color: '#92400E',
+                    fontSize: '20px',
+                    fontWeight: 900,
+                    padding: '6px 14px',
+                    borderRadius: '12px',
+                  }}
+                >
+                  ★ {rating.toFixed(1)} ({reviewCount})
+                </div>
+              ) : (
+                <div style={{ display: 'flex' }} />
+              )}
+
+              {discountPct > 0 ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    backgroundColor: '#FFFFFF',
+                    color: '#DC2626',
+                    fontSize: '22px',
+                    fontWeight: 900,
+                    padding: '6px 15px',
+                    borderRadius: '12px',
+                  }}
+                >
+                  %{discountPct} İNDİRİM
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: 'flex',
+                    backgroundColor: '#991B1B',
+                    color: '#FFFFFF',
+                    fontSize: '20px',
+                    fontWeight: 800,
+                    padding: '6px 14px',
+                    borderRadius: '12px',
+                  }}
+                >
+                  FIRSAT
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Orta Stüdyo Ürün Sahnesi */}
@@ -133,7 +155,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
             </div>
           </div>
 
-          {/* Alt Kurumsal Kırmızı Fiyat & Marka Slogan Kutusu (Sahte buton yok) */}
+          {/* Alt Kurumsal Kırmızı Fiyat & Marka Slogan Kutusu */}
           <div
             style={{
               display: 'flex',
@@ -158,14 +180,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
               </span>
             </div>
 
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-end',
-                gap: '4px',
-              }}
-            >
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
               <span
                 style={{
                   display: 'flex',

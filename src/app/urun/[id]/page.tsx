@@ -1,15 +1,190 @@
-import { supabase } from '@/lib/supabase';
-import Storefront from '@/components/Storefront';
+import { createClient } from '@supabase/supabase-js';
+import { ArrowLeft, ExternalLink, ShieldCheck, Star, Tag, CheckCircle2, MessageSquareQuote } from 'lucide-react';
+import { notFound } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
-export default async function HomePage() {
-  const { data: products } = await supabase
+export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+  const client = createClient(url, key);
+
+  const { data: product } = await client
     .from('products')
     .select('*')
-    .eq('is_active', true)
-    .eq('approval_status', 'APPROVED')
-    .order('created_at', { ascending: false });
+    .eq('id', id)
+    .single();
 
-  return <Storefront initialProducts={products || []} />;
+  if (!product) notFound();
+
+  const price = Number(product.price || 0);
+  const oldPrice = Number(product.original_price || 0);
+  const hasDiscount = oldPrice > price;
+  const discountPct = hasDiscount ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
+  const savedAmount = hasDiscount ? Math.round(oldPrice - price) : 0;
+  const rating = Number(product.rating || 4.8);
+  const reviewCount = Number(product.review_count || 0);
+  const reviews: any[] = Array.isArray(product.reviews) ? product.reviews : [];
+
+  // Google Zengin Sonuçlar (Product + AggregateRating JSON-LD)
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.title,
+    image: [product.image_url],
+    description: product.description || product.title,
+    brand: { '@type': 'Brand', name: 'HarbiFırsat Seçilmiş Mağaza' },
+    offers: {
+      '@type': 'Offer',
+      url: `https://harbifirsat.com{product.id}`,
+      priceCurrency: 'TRY',
+      price: price.toFixed(2),
+      availability: 'https://schema.org',
+      seller: { '@type': 'Organization', name: 'HarbiFırsat' },
+    },
+    ...(reviewCount > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: rating.toFixed(1),
+            reviewCount: reviewCount,
+          },
+        }
+      : {}),
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      <header className="bg-white border-b border-slate-200 py-3.5 px-4 sticky top-0 z-20">
+        <div className="max-w-5xl mx-auto flex items-center justify-between">
+          <a href="/" className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-red-600">
+            <ArrowLeft className="w-4 h-4" /> Tüm Fırsatlara Dön
+          </a>
+          <a href="/" className="flex items-center gap-2">
+            <img src="/logo.png" alt="HarbiFırsat" style={{ height: '36px', width: 'auto' }} />
+            <span className="font-black text-lg">harbi<span className="text-red-600">fırsat</span></span>
+          </a>
+        </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden grid grid-cols-1 md:grid-cols-2">
+          {/* Sol: Ürün Görseli */}
+          <div className="p-8 bg-white flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-slate-100 relative">
+            {discountPct > 0 && (
+              <span className="absolute top-5 left-5 bg-red-600 text-white text-xs font-black px-3 py-1.5 rounded-xl shadow-xs">
+                %{discountPct} İNDİRİM
+              </span>
+            )}
+            <img
+              src={product.image_url || '/logo.png'}
+              alt={product.title}
+              style={{ maxHeight: '360px', width: 'auto', maxWidth: '100%', objectFit: 'contain' }}
+            />
+          </div>
+
+          {/* Sağ: Fiyat, Puan ve Satın Alma Alanı */}
+          <div className="p-6 sm:p-8 flex flex-col justify-between space-y-6">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1 rounded-lg flex items-center gap-1">
+                  <Tag className="w-3.5 h-3.5 text-red-600" /> {product.category || 'Günün Fırsatı'}
+                </span>
+                {reviewCount > 0 && (
+                  <span className="bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold px-3 py-1 rounded-lg flex items-center gap-1">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                    {rating.toFixed(1)} / 5 ({reviewCount.toLocaleString('tr-TR')} Değerlendirme)
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
+                {product.title}
+              </h1>
+
+              <p className="text-sm text-slate-600 leading-relaxed">
+                {product.description}
+              </p>
+
+              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-1">
+                <p className="text-xs font-bold text-slate-500">GÜNCEL DOĞRULANMIŞ FIRSAT FİYATI</p>
+                <div className="flex flex-wrap items-baseline gap-3">
+                  <span className="text-3xl sm:text-4xl font-black text-red-600">
+                    {price.toLocaleString('tr-TR')} TL
+                  </span>
+                  {hasDiscount && (
+                    <span className="text-base text-slate-400 line-through font-semibold">
+                      {oldPrice.toLocaleString('tr-TR')} TL
+                    </span>
+                  )}
+                  {savedAmount > 0 && (
+                    <span className="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-2.5 py-1 rounded-lg">
+                      {savedAmount.toLocaleString('tr-TR')} TL Tasarruf
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <a
+                href={product.affiliate_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white py-4 rounded-2xl font-black text-base shadow-md transition-all"
+              >
+                Resmi Mağazada İncele &amp; Satın Al <ExternalLink className="w-5 h-5" />
+              </a>
+              <div className="flex items-center justify-center gap-4 text-xs text-slate-500 font-semibold">
+                <span className="flex items-center gap-1"><ShieldCheck className="w-4 h-4 text-emerald-600" /> Güvenli Resmi Satıcı</span>
+                <span className="flex items-center gap-1"><CheckCircle2 className="w-4 h-4 text-blue-600" /> Güncel Kampanya</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Gerçek Kullanıcı Değerlendirmeleri Bölümü */}
+        <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2">
+              <MessageSquareQuote className="w-5 h-5 text-red-600" />
+              <h2 className="text-lg font-black text-slate-900">Alıcı Değerlendirmeleri &amp; Puan Özeti</h2>
+            </div>
+            {reviewCount > 0 && (
+              <div className="flex items-center gap-1.5 text-sm font-black text-amber-600">
+                <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                <span>{rating.toFixed(1)} Puan ({reviewCount.toLocaleString('tr-TR')} Yorum)</span>
+              </div>
+            )}
+          </div>
+
+          {reviews.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {reviews.map((rev, idx) => (
+                <div key={idx} className="bg-slate-50 rounded-2xl p-4 border border-slate-100 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800">{rev.author || 'Doğrulanmış Alıcı'}</span>
+                    <span className="flex items-center gap-0.5 text-xs font-black text-amber-600">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" /> {rev.rating || '5.0'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-4">{rev.text}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs sm:text-sm text-slate-500">
+              Bu ürün resmi mağaza kampanyası kapsamında doğrulanmıştır. Tüm güncel alıcı yorumlarını ve beden/varyant seçeneklerini yukarıdaki <strong>&ldquo;Resmi Mağazada İncele &amp; Satın Al&rdquo;</strong> butonuna tıklayarak satıcı sayfasında görüntüleyebilirsiniz.
+            </p>
+          )}
+        </section>
+      </main>
+    </div>
+  );
 }

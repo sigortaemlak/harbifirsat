@@ -1,3 +1,4 @@
+import { detectSmartCategory } from "@/lib/categorize";
 import { NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { XMLParser } from 'fast-xml-parser';
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
       await supabaseAdmin.from('scout_sources').insert([{
         source_name: slugName,
         feed_url: feedUrl,
-        category: body.category || 'Günün Fırsatı',
+        category: detectSmartCategory(title, slugName),
         is_active: true,
       }]);
     }
@@ -100,7 +101,7 @@ export async function POST(req: Request) {
         price,
         original_price: oldPrice > price ? oldPrice : Number((price * 1.2).toFixed(2)),
         image_url: image,
-        category: body.category || 'Moda & Giyim',
+        category: detectSmartCategory(title, slugName),
         product_type: 'AFFILIATE',
         affiliate_url: link,
         approval_status: 'PENDING_APPROVAL',

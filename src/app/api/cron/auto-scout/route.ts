@@ -1,3 +1,4 @@
+import { detectSmartCategory } from "@/lib/categorize";
 import { NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { XMLParser } from 'fast-xml-parser';
@@ -74,7 +75,7 @@ export async function GET() {
               price,
               original_price: oldPrice > price ? oldPrice : Number((price * 1.2).toFixed(2)),
               image_url: image,
-              category: src.category || 'Moda & Giyim',
+              category: detectSmartCategory(title, src.source_name),
               product_type: 'AFFILIATE',
               affiliate_url: link,
               approval_status: 'PENDING_APPROVAL',
@@ -135,7 +136,7 @@ export async function GET() {
             price,
             original_price: Number((price * 1.18).toFixed(2)),
             image_url: image,
-            category: chosen.cat,
+            category: detectSmartCategory(title, chosen.cat),
             product_type: 'AFFILIATE',
             affiliate_url: affUrl,
             approval_status: 'PENDING_APPROVAL',

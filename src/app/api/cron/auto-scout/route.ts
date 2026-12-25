@@ -1,7 +1,7 @@
-import { detectSmartCategory } from "@/lib/categorize";
 import { NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { XMLParser } from 'fast-xml-parser';
+import { detectSmartCategory } from '@/lib/categorize';
 
 async function fetchViaProAgent(targetUrl: string, scraperKey: string) {
   const apiHost = ['api', 'scraperapi', 'com'].join('.');
@@ -11,8 +11,19 @@ async function fetchViaProAgent(targetUrl: string, scraperKey: string) {
   return await res.text();
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    // Güvenlik Kontrolü: Sadece Vercel Cron veya Admin Paneli tetikleyebilir
+    const authHeader = req.headers.get('authorization');
+    const urlObj = new URL(req.url);
+    const adminPass = urlObj.searchParams.get('key');
+    const isVercelCron = authHeader === `Bearer ${process.env.CRON_SECRET}`;
+    const isAdminTrigger = adminPass && adminPass === process.env.ADMIN_PASSWORD;
+
+    if (process.env.CRON_SECRET && !isVercelCron && !isAdminTrigger) {
+      return NextResponse.json({ error: 'Yetkisiz ajan tetikleme isteği engellendi.' }, { status: 401 });
+    }
+
     const supabaseAdmin = getAdminSupabase();
     const { data: settings } = await supabaseAdmin
       .from('social_settings')
@@ -23,7 +34,7 @@ export async function GET() {
     const amazonTag = settings?.amazon_tag?.trim() || 'harbifirsat0d-21';
     let totalAdded = 0;
 
-    // 1. ReklamAction / Admitad gibi kayıtlı XML Ürün Beslemelerini (scout_sources) tara
+    // 1. Kayıtlı XML Mağaza Beslemelerini (ReklamAction / Admitad) tara
     const { data: dbSources } = await supabaseAdmin
       .from('scout_sources')
       .select('*')
@@ -70,7 +81,7 @@ export async function GET() {
 
             const { error } = await supabaseAdmin.from('products').insert([{
               title: title.slice(0, 140),
-              description: `${title} — ${src.source_name} resmi mağaza kampanyası. Güvenle inceleyip sipariş verebilirsiniz.`,
+              description: `${title} — ${src.source_name} resmi mağaza kampanyası. Doğrudan satıcı güvencesiyle inceleyip sipariş verebilirsiniz.`,
               social_caption: `🔥 ${title.slice(0, 90)}\n\n💰 Fırsat Fiyatı: ${price.toLocaleString('tr-TR')} ₺\n#harbifırsat #indirim #kampanya`,
               price,
               original_price: oldPrice > price ? oldPrice : Number((price * 1.2).toFixed(2)),

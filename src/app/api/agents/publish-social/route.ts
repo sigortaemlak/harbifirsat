@@ -27,7 +27,7 @@ export async function POST(req: Request) {
 
     const origin = new URL(req.url).origin;
     const productUrl = `${origin}/urun/${product.id}`;
-    const posterUrl = `${origin}/api/og-card/${product.id}/poster.jpg`;
+    const posterUrl = `${origin}/api/og-card/${product.id}/poster.jpg?v=${Date.now()}`;
 
     const discount = product.original_price && product.original_price > product.price
       ? Math.round(((product.original_price - product.price) / product.original_price) * 100)

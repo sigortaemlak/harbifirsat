@@ -1,11 +1,16 @@
 import { ImageResponse } from 'next/og';
-import { supabase } from '@/lib/supabase';
-import sharp from 'sharp';
+import { createClient } from '@supabase/supabase-js';
 
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export const runtime = 'nodejs';
+
+export async function GET(req: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = await params;
-    const { data: product } = await supabase
+    const { id } = await context.params;
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+    const client = createClient(url, key);
+
+    const { data: product } = await client
       .from('products')
       .select('*')
       .eq('id', id)
@@ -15,25 +20,30 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       return new Response('Ürün bulunamadı', { status: 404 });
     }
 
-    let imgDataUrl: string | null = null;
-    if (product.image_url) {
+    let safeImageSrc = '';
+    if (product.image_url && String(product.image_url).startsWith('http')) {
       try {
         const imgRes = await fetch(product.image_url, {
           headers: { 'User-Agent': 'Mozilla/5.0' },
         });
         if (imgRes.ok) {
-          const arrayBuf = await imgRes.arrayBuffer();
-          const pngBuf = await sharp(Buffer.from(arrayBuf)).png().toBuffer();
-          imgDataUrl = `data:image/png;base64,${pngBuf.toString('base64')}`;
+          const ct = (imgRes.headers.get('content-type') || '').toLowerCase();
+          if (ct.includes('jpeg') || ct.includes('jpg') || ct.includes('png')) {
+            const buf = await imgRes.arrayBuffer();
+            safeImageSrc = `data:${ct};base64,${Buffer.from(buf).toString('base64')}`;
+          }
         }
       } catch {}
     }
 
-    const discount = product.original_price && product.original_price > product.price
-      ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
-      : 0;
+    const price = Number(product.price || 0);
+    const oldPrice = Number(product.original_price || 0);
+    const hasDiscount = oldPrice > price;
+    const discountPct = hasDiscount ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
+    const rawTitle = String(product.title || 'HarbiFırsat Özel İndirim');
+    const shortTitle = rawTitle.length > 54 ? rawTitle.slice(0, 54) + '...' : rawTitle;
 
-    const pngResponse = new ImageResponse(
+    return new ImageResponse(
       (
         <div
           style={{
@@ -41,79 +51,171 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
             height: '1080px',
             display: 'flex',
             flexDirection: 'column',
+            alignItems: 'center',
             justifyContent: 'space-between',
-            backgroundColor: '#f8fafc',
-            padding: '46px',
+            backgroundColor: '#F8FAFC',
+            padding: '38px 170px',
             fontFamily: 'sans-serif',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', backgroundColor: '#dc2626', color: 'white', padding: '14px 30px', borderRadius: '18px', fontSize: '36px', fontWeight: 900 }}>
-              harbifirsat.com
+          {/* Üst Kurumsal Kırmızı Marka & İndirim Şeridi (740px Güvenli Merkez) */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              width: '740px',
+              backgroundColor: '#DC2626',
+              borderRadius: '20px',
+              padding: '14px 24px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span style={{ display: 'flex', color: '#FFFFFF', fontSize: '26px', fontWeight: 900, letterSpacing: '-0.5px' }}>
+                harbifırsat.com
+              </span>
             </div>
-            {discount > 0 && (
-              <div style={{ display: 'flex', backgroundColor: '#0f172a', color: 'white', padding: '14px 30px', borderRadius: '999px', fontSize: '36px', fontWeight: 900 }}>
-                %{discount} INDIRIM
+
+            {discountPct > 0 ? (
+              <div
+                style={{
+                  display: 'flex',
+                  backgroundColor: '#FFFFFF',
+                  color: '#DC2626',
+                  fontSize: '23px',
+                  fontWeight: 900,
+                  padding: '6px 16px',
+                  borderRadius: '12px',
+                }}
+              >
+                %{discountPct} İNDİRİM
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  backgroundColor: '#991B1B',
+                  color: '#FFFFFF',
+                  fontSize: '20px',
+                  fontWeight: 800,
+                  padding: '6px 14px',
+                  borderRadius: '12px',
+                }}
+              >
+                GÜNÜN FIRSATI
               </div>
             )}
           </div>
 
+          {/* Orta Stüdyo Ürün Sahnesi (740px Çerçeveli Beyaz Kart) */}
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: 'white',
-              borderRadius: '32px',
-              height: '540px',
-              padding: '32px',
-              border: '3px solid #e2e8f0',
-              textAlign: 'center',
+              backgroundColor: '#FFFFFF',
+              border: '3px solid #E2E8F0',
+              borderRadius: '28px',
+              padding: '26px 32px',
+              height: '620px',
+              width: '740px',
             }}
           >
-            {imgDataUrl ? (
-              <img src={imgDataUrl} style={{ maxHeight: '350px', maxWidth: '750px', objectFit: 'contain', marginBottom: '20px' }} />
+            {safeImageSrc ? (
+              <img
+                src={safeImageSrc}
+                alt={shortTitle}
+                style={{
+                  maxHeight: '410px',
+                  maxWidth: '640px',
+                  objectFit: 'contain',
+                }}
+              />
             ) : (
-              <div style={{ display: 'flex', fontSize: '26px', fontWeight: 800, color: '#dc2626', marginBottom: '16px' }}>
-                {String(product.category || 'GUNUN FIRSATI').toUpperCase()}
+              <div style={{ display: 'flex', fontSize: '32px', fontWeight: 900, color: '#DC2626' }}>
+                HARBİFIRSAT ÖZEL KAMPANYA
               </div>
             )}
-            <div style={{ display: 'flex', fontSize: '34px', fontWeight: 800, color: '#0f172a', lineHeight: 1.25 }}>
-              {String(product.title).slice(0, 75)}
+
+            <div
+              style={{
+                display: 'flex',
+                marginTop: '22px',
+                fontSize: '26px',
+                fontWeight: 800,
+                color: '#0F172A',
+                textAlign: 'center',
+                lineHeight: 1.28,
+                maxWidth: '670px',
+              }}
+            >
+              {shortTitle}
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#dc2626', color: 'white', padding: '36px 44px', borderRadius: '32px' }}>
+          {/* Alt Kurumsal Kırmızı Fiyat & Yönlendirme Kutusu (Grid'de %100 Tam Okunur) */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              width: '740px',
+              backgroundColor: '#DC2626',
+              borderRadius: '22px',
+              padding: '18px 28px',
+            }}
+          >
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {product.original_price && (
-                <span style={{ fontSize: '30px', color: '#fecaca', textDecoration: 'line-through' }}>
-                  {Number(product.original_price).toLocaleString('tr-TR')} TL
+              {hasDiscount ? (
+                <span style={{ display: 'flex', fontSize: '21px', color: '#FECACA', textDecoration: 'line-through', fontWeight: 700 }}>
+                  {oldPrice.toLocaleString('tr-TR')} TL
                 </span>
+              ) : (
+                <span style={{ display: 'flex' }} />
               )}
-              <span style={{ fontSize: '64px', fontWeight: 900 }}>
-                {Number(product.price).toLocaleString('tr-TR')} TL
+              <span style={{ display: 'flex', fontSize: '48px', color: '#FFFFFF', fontWeight: 900, lineHeight: 1.05 }}>
+                {price.toLocaleString('tr-TR')} TL
               </span>
             </div>
-            <div style={{ display: 'flex', backgroundColor: 'white', color: '#dc2626', padding: '18px 34px', borderRadius: '20px', fontSize: '28px', fontWeight: 900 }}>
-              Firsati Yakala
+
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-end',
+                gap: '4px',
+              }}
+            >
+              <span
+                style={{
+                  display: 'flex',
+                  backgroundColor: '#FFFFFF',
+                  color: '#DC2626',
+                  fontSize: '20px',
+                  fontWeight: 900,
+                  padding: '10px 18px',
+                  borderRadius: '12px',
+                }}
+              >
+                LİNKE TIKLA →
+              </span>
+              <span style={{ display: 'flex', color: '#FEE2E2', fontSize: '15px', fontWeight: 700 }}>
+                Açıklamadaki Bağlantıdan İncele
+              </span>
             </div>
           </div>
         </div>
       ),
-      { width: 1080, height: 1080 }
+      {
+        width: 1080,
+        height: 1080,
+        headers: {
+          'Cache-Control': 'no-store, max-age=0',
+        },
+      }
     );
-
-    const pngArrayBuffer = await pngResponse.arrayBuffer();
-    const jpegBuffer = await sharp(Buffer.from(pngArrayBuffer)).jpeg({ quality: 92 }).toBuffer();
-
-    return new Response(new Uint8Array(jpegBuffer), {
-      headers: {
-        'Content-Type': 'image/jpeg',
-        'Cache-Control': 'public, max-age=3600',
-      },
-    });
   } catch (err: any) {
-    return new Response(`Afis hatasi: ${err.message}`, { status: 500 });
+    return new Response(`Afiş hatası: ${err.message}`, { status: 500 });
   }
 }

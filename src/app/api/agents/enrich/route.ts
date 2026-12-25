@@ -13,48 +13,60 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'GEMINI_API_KEY tanımlı değil!' }, { status: 500 });
     }
 
-    const prompt = `Sen HarbiFırsat.com Kıdemli İçerik ve Sosyal Medya Yöneticisisin.
-Ürün: ${body.title}
-Fırsat Fiyatı: ${body.price} TL
-Eski Fiyat: ${body.original_price || 'Yok'} TL
-Kategori: ${body.category || 'Fırsat'}
+    const prompt = `Sen HarbiFırsat.com Kıdemli E-Ticaret İçerik ve Sosyal Medya Stratejistisin.
+Aşağıdaki ürün için ikna edici, güven veren, Türkçe SEO uyumlu ürün açıklaması ve yüksek etkileşimli Instagram/Telegram paylaşım metni yaz. Sadece geçerli JSON döndür:
 
-Sadece geçerli JSON döndür:
+Ürün Adı: ${body.title}
+Fırsat Fiyatı: ${body.price} TL
+Eski Fiyat: ${body.original_price || 'Belirtilmemiş'} TL
+Kategori: ${body.category || 'Günün Fırsatı'}
+
+JSON formatı:
 {
-  "seo_description": "Ürün detay sayfası için ikna edici 2 paragraf Türkçe SEO açıklaması.",
-  "social_caption": "Instagram ve Telegram için emojili, indirim oranını vurgulayan, hashtag'li paylaşım metni."
+  "seo_description": "Ürünün öne çıkan faydalarını anlatan, akıcı 2 paragraf Türkçe SEO ürün açıklaması",
+  "social_caption": "Instagram ve Telegram için dikkat çekici başlık, indirim vurgusu, madde işaretleri ve 5 adet alakalı Türkçe hashtag içeren paylaşım metni"
 }`;
 
-    const domain = 'generativelanguage' + '.' + 'googleapis' + '.' + 'com';
-    const url = 'https://' + domain + '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + apiKey;
+    const domain = ['generativelanguage', 'googleapis', 'com'].join('.');
+    const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+    let parsed: any = null;
 
-    const geminiRes = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json' },
-      }),
-    });
-
-    const geminiData = await geminiRes.json();
-    if (!geminiRes.ok) {
-      throw new Error(geminiData?.error?.message || `Gemini API Hatası (${geminiRes.status})`);
+    for (const model of models) {
+      try {
+        const url = `https://${domain}/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' },
+          }),
+        });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (rawText) {
+          parsed = JSON.parse(rawText);
+          break;
+        }
+      } catch {}
     }
 
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      throw new Error('Yapay zeka boş yanıt döndürdü.');
+    if (!parsed) {
+      return NextResponse.json({ error: 'Yapay zekâ servisi şu an yoğun, birkaç saniye sonra tekrar deneyin.' }, { status: 503 });
     }
 
-    const parsed = JSON.parse(rawText);
-    const supabaseAdmin = getAdminSupabase();
-
-    await supabaseAdmin.from('agent_logs').insert([{
-      agent_name: 'İçerik & Sosyal Medya Ajanı',
-      action_summary: `"${String(body.title).slice(0, 40)}..." için SEO açıklaması ve sosyal medya metni üretildi.`,
-      items_processed: 1,
-    }]);
+    if (body.productId) {
+      const supabaseAdmin = getAdminSupabase();
+      await supabaseAdmin
+        .from('products')
+        .update({
+          description: parsed.seo_description,
+          social_caption: parsed.social_caption,
+          found_by_agent: 'Kıdemli İçerik & SEO Ajanı',
+        })
+        .eq('id', body.productId);
+    }
 
     return NextResponse.json({
       success: true,
@@ -62,6 +74,6 @@ Sadece geçerli JSON döndür:
       social_caption: parsed.social_caption,
     });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Ajan hatası' }, { status: 500 });
+    return NextResponse.json({ error: err.message || 'İçerik oluşturma hatası' }, { status: 500 });
   }
 }

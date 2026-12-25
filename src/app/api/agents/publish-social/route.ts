@@ -74,7 +74,7 @@ export async function POST(req: Request) {
           original_price: product.original_price,
           discount_percent: discount,
           category: product.category,
-          caption: captionText,
+          caption: `${String(captionText).trim()}\n\n`,
           product_url: productUrl,
           poster_image_url: posterUrl,
           raw_image_url: product.image_url,

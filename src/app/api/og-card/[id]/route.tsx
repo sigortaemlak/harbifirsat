@@ -1,13 +1,16 @@
 import { ImageResponse } from 'next/og';
-import { getAdminSupabase } from '@/lib/supabase';
+import { createClient } from '@supabase/supabase-js';
 
 export const runtime = 'nodejs';
 
 export async function GET(req: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
-    const supabaseAdmin = getAdminSupabase();
-    const { data: product } = await supabaseAdmin
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+    const client = createClient(url, key);
+
+    const { data: product } = await client
       .from('products')
       .select('*')
       .eq('id', id)
@@ -15,6 +18,24 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
 
     if (!product) {
       return new Response('Ürün bulunamadı', { status: 404 });
+    }
+
+    // Görseli sunucu tarafında güvenle base64 olarak çek (WebP / yönlendirme hatalarını önler)
+    let safeImageSrc = 'https://harbifirsat.com';
+    if (product.image_url && String(product.image_url).startsWith('http')) {
+      try {
+        const imgRes = await fetch(product.image_url, {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+        });
+        if (imgRes.ok) {
+          const contentType = imgRes.headers.get('content-type') || 'image/jpeg';
+          if (contentType.includes('jpeg') || contentType.includes('jpg') || contentType.includes('png')) {
+            const buf = await imgRes.arrayBuffer();
+            const b64 = Buffer.from(buf).toString('base64');
+            safeImageSrc = `data:${contentType};base64,${b64}`;
+          }
+        }
+      } catch {}
     }
 
     const price = Number(product.price || 0);
@@ -48,7 +69,6 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
                   fontWeight: 900,
                   padding: '12px 26px',
                   borderRadius: '18px',
-                  letterSpacing: '-0.5px',
                 }}
               >
                 HARBİFIRSAT
@@ -95,11 +115,10 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
               padding: '44px',
               height: '720px',
               width: '100%',
-              boxShadow: '0 25px 50px rgba(0,0,0,0.45)',
             }}
           >
             <img
-              src={product.image_url}
+              src={safeImageSrc}
               alt={product.title}
               style={{
                 maxHeight: '460px',
@@ -176,7 +195,6 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
                 fontWeight: 800,
                 padding: '16px',
                 borderRadius: '16px',
-                letterSpacing: '0.5px',
               }}
             >
               👆 ÜRÜNE GİTMEK İÇİN AÇIKLAMADAKİ LİNKE TIKLA • https://harbifirsat.com

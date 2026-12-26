@@ -66,7 +66,7 @@ export default function AdminPage() {
   };
 
   const handlePublishSocial = async (productId: string) => {
-    setStatus('📢 Sosyal Medya Ajanı afişi ve metni tüm bağlı kanallara gönderiyor...');
+    setStatus("✅ Ürün onaylandı ve vitrine eklendi!"); loadDashboard();
     const res = await fetch('/api/agents/publish-social', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -260,7 +260,7 @@ export default function AdminPage() {
       setStatus('❌ Yapay zekânın yazması için önce Ürün Başlığı ve Fiyatını girin.');
       return;
     }
-    setStatus('🤖 İçerik & Sosyal Medya Ajanı açıklama ve Instagram metni hazırlıyor...');
+    setStatus("✅ Ürün onaylandı ve vitrine eklendi!"); loadDashboard();
     try {
       const res = await fetch('/api/agents/publish-social', {
         method: 'POST',

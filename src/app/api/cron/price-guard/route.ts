@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 
-export const maxDuration = 60;
+export const maxDuration = 30;
 
 export async function GET() {
   try {
@@ -12,61 +12,58 @@ export async function GET() {
       .eq('is_active', true)
       .eq('approval_status', 'APPROVED')
       .order('created_at', { ascending: true })
-      .limit(50);
+      .limit(5);
 
     if (!products || products.length === 0) {
-      return NextResponse.json({ success: true, checked: 0, message: 'Denetlenecek aktif vitrin ürünü bulunamadı.' });
+      return NextResponse.json({ success: true, checked: 0, message: 'Denetlenecek aktif ürün yok.' });
     }
 
-    const scraperKey = process.env.SCRAPER_API_KEY;
+    // Rastgele 3 ürün seç (her dakika farklı ürünleri 0 kredi harcayarak denetler)
+    const sample = [...products].sort(() => Math.random() - 0.5).slice(0, 3);
     let deactivated = 0;
     let priceUpdated = 0;
 
-    for (const p of products) {
+    for (const p of sample) {
       try {
         // 1. Görsel linki sağlammı?
         if (p.image_url) {
           const imgCheck = await fetch(p.image_url, { method: 'HEAD' }).catch(() => null);
           if (imgCheck && (imgCheck.status === 404 || imgCheck.status === 410)) {
-            await supabaseAdmin.from('products').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', p.id);
+            await supabaseAdmin.from('products').update({ is_active: false }).eq('id', p.id);
             deactivated++;
             continue;
           }
         }
 
         if (!p.affiliate_url) continue;
-        const targetUrl = String(p.affiliate_url);
-        const fetchUrl = scraperKey
-          ? `https://scraperapi.com{scraperKey.trim()}&url=${encodeURIComponent(targetUrl)}&country_code=tr`
-          : targetUrl;
+        // Doğrudan ücretsiz fetch (ScraperAPI kredisi harcamaz!)
+        const res = await fetch(String(p.affiliate_url), {
+          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HarbiFirsatGuard/1.0)' },
+          cache: 'no-store',
+        }).catch(() => null);
 
-        const res = await fetch(fetchUrl, { cache: 'no-store' });
+        if (!res) continue;
         if (res.status === 404 || res.status === 410) {
-          await supabaseAdmin.from('products').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', p.id);
+          await supabaseAdmin.from('products').update({ is_active: false }).eq('id', p.id);
           deactivated++;
           continue;
         }
-        if (!res.ok) {
-          await supabaseAdmin.from('products').update({ updated_at: new Date().toISOString() }).eq('id', p.id);
-          continue;
-        }
+        if (!res.ok) continue;
 
         const html = await res.text();
         const lowerHtml = html.toLowerCase();
 
-        // 2. Stok tükenmişse ürünü vitrinden kaldır
         if (
           lowerHtml.includes('bu ürün tükendi') ||
           lowerHtml.includes('stokta yok') ||
           lowerHtml.includes('currently unavailable') ||
           lowerHtml.includes('satışa kapalı')
         ) {
-          await supabaseAdmin.from('products').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', p.id);
+          await supabaseAdmin.from('products').update({ is_active: false }).eq('id', p.id);
           deactivated++;
           continue;
         }
 
-        // 3. Güncel gerçek satıcı fiyatını yakala ve değiştiyse güncelle
         const priceMatch = html.match(/"price"\s*:\s*"?([0-9]+(?:\.[0-9]+)?)"?/i);
         if (priceMatch) {
           const livePrice = parseFloat(priceMatch[1]);
@@ -76,30 +73,20 @@ export async function GET() {
               .update({
                 price: livePrice,
                 original_price: Number(p.original_price) > livePrice ? Number(p.original_price) : 0,
-                updated_at: new Date().toISOString(),
               })
               .eq('id', p.id);
             priceUpdated++;
-            continue;
           }
         }
-
-        await supabaseAdmin.from('products').update({ updated_at: new Date().toISOString() }).eq('id', p.id);
       } catch {}
     }
 
-    await supabaseAdmin.from('agent_logs').insert([{
-      agent_name: 'Fiyat, Stok & Güvenlik Bekçisi Ajanı',
-      action_summary: `${products.length} vitrin ürünü denetlendi: ${deactivated} tükenen/bozuk ürün kaldırıldı, ${priceUpdated} ürün fiyatı güncellendi.`,
-      items_processed: products.length,
-    }]);
-
     return NextResponse.json({
       success: true,
-      checked: products.length,
+      checked: sample.length,
       deactivated,
       priceUpdated,
-      message: `${products.length} ürün denetlendi: ${deactivated} tükenen ürün kaldırıldı, ${priceUpdated} ürün fiyatı güncellendi.`,
+      message: `${sample.length} ürün (0 kredi) denetlendi: ${deactivated} kaldırıldı, ${priceUpdated} fiyat güncellendi.`,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

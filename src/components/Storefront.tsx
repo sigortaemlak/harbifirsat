@@ -68,11 +68,15 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
           <div className="p-3.5 space-y-2">
             <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
               <span className="truncate">{item.category || 'Günün Fırsatı'}</span>
-              <div className="flex items-center gap-1 text-amber-500 shrink-0">
-                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                <span className="text-slate-700 font-extrabold">{rating.toFixed(1)}</span>
-                {reviewCount > 0 && <span className="text-slate-400">({reviewCount})</span>}
-              </div>
+              {reviewCount > 0 ? (
+                <div className="flex items-center gap-1 text-amber-500 shrink-0">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <span className="text-slate-700 font-extrabold">{rating.toFixed(1)}</span>
+                  <span className="text-slate-400">({reviewCount})</span>
+                </div>
+              ) : (
+                <span className="text-[10px] text-emerald-700 font-bold">Resmi Mağaza</span>
+              )}
             </div>
             <a href={`/urun/${item.id}`} className="block">
               <h3 className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 min-h-[38px] group-hover:text-red-600">{item.title}</h3>

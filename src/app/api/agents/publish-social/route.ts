@@ -4,6 +4,9 @@ import { getAdminSupabase } from '@/lib/supabase';
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    if (!body.manualOnly) {
+      return NextResponse.json({ success: true, skipped: true, message: "Otomatik paylaşım kapalı." });
+    }
     if (body.password !== process.env.ADMIN_PASSWORD) {
       return NextResponse.json({ error: 'Yetkisiz erişim!' }, { status: 401 });
     }

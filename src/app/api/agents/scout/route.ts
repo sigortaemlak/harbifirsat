@@ -90,7 +90,7 @@ export async function POST(req: Request) {
       ).trim();
 
       const listPrice = parsePrice(item['g:price'] || item.eski_fiyat || item.list_price || item.fiyat || item.price);
-      const salePrice = parsePrice(item['g:sale_price'] || item.indirimli_fiyat || item.sale_price);
+      const candidates = [item["g:sale_price"], item.sale_price, item.cart_price, item.sepet_fiyati, item.discount_price, item.indirimli_fiyat, item.special_price, item["g:custom_label_0"]].map(parsePrice).filter(v => v > 0 && v < listPrice); const salePrice = candidates.length > 0 ? Math.min(...candidates) : 0;
 
       const finalPrice = salePrice > 0 && salePrice < listPrice ? salePrice : listPrice;
       // ASLA sahte eski fiyat uydurma: Yalnızca mağazada gerçek indirim varsa eski fiyatı kaydet

@@ -50,7 +50,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
   }, [initialProducts, selectedCat, quickFilter, searchQuery, sortBy]);
 
   const renderCard = (item: any, isFlash = false) => {
-    const hasDiscount = item.original_price && Number(item.original_price) > Number(item.price);
+    const hasDiscount = Number(item.original_price || 0) > Number(item.price || 0);
     const discountPct = hasDiscount ? Math.round(((Number(item.original_price) - Number(item.price)) / Number(item.original_price)) * 100) : 0;
     const rating = Number(item.rating || 4.8);
     const reviewCount = Number(item.review_count || 0);

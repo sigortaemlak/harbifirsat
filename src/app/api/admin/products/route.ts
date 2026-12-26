@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   }
   const supabaseAdmin = getAdminSupabase();
   const [productsRes, feedsRes, ordersRes, logsRes, socialRes] = await Promise.all([
-    supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }).limit(200),
+    supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }).limit(5000),
     supabaseAdmin.from('xml_feeds').select('*').order('created_at', { ascending: false }),
     supabaseAdmin.from('orders').select('*').order('created_at', { ascending: false }).limit(100),
     supabaseAdmin.from('agent_logs').select('*').order('created_at', { ascending: false }).limit(30),

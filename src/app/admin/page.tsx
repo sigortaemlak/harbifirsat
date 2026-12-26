@@ -466,6 +466,16 @@ export default function AdminPage() {
           </div>
           {products.map((p) => (
             <div key={p.id} className="py-4 flex flex-wrap justify-between items-center gap-4">
+              <input
+                type="checkbox"
+                checked={selectedIds.includes(p.id)}
+                onChange={(e) =>
+                  setSelectedIds((prev) =>
+                    e.target.checked ? [...prev, p.id] : prev.filter((x) => x !== p.id)
+                  )
+                }
+                style={{ width: "20px", height: "20px", accentColor: "#DC2626", cursor: "pointer", flexShrink: 0 }}
+              />
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${p.approval_status === 'PENDING_APPROVAL' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>

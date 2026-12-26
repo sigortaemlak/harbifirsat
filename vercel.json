@@ -1,12 +1,16 @@
 {
   "crons": [
     {
-      "path": "/api/cron/sync-xml",
-      "schedule": "0 3 * * *"
+      "path": "/api/cron/auto-scout",
+      "schedule": "0 7 * * *"
     },
     {
-      "path": "/api/cron/auto-scout",
-      "schedule": "0 6 * * *"
+      "path": "/api/cron/price-guard",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/price-guard",
+      "schedule": "0 17 * * *"
     }
   ]
 }

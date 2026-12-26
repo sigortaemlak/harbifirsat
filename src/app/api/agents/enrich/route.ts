@@ -5,75 +5,84 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     if (body.password !== process.env.ADMIN_PASSWORD) {
-      return NextResponse.json({ error: 'Yetkisiz erişim!' }, { status: 401 });
+      return NextResponse.json({ error: 'Yetkisiz erişim' }, { status: 401 });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json({ error: 'GEMINI_API_KEY tanımlı değil!' }, { status: 500 });
+    const supabaseAdmin = getAdminSupabase();
+    const { data: product } = await supabaseAdmin
+      .from('products')
+      .select('*')
+      .eq('id', body.id)
+      .single();
+
+    if (!product || !product.affiliate_url) {
+      return NextResponse.json({ success: false });
     }
 
-    const prompt = `Sen HarbiFırsat.com Kıdemli E-Ticaret İçerik ve Sosyal Medya Stratejistisin.
-Aşağıdaki ürün için ikna edici, güven veren, Türkçe SEO uyumlu ürün açıklaması ve yüksek etkileşimli Instagram/Telegram paylaşım metni yaz. Sadece geçerli JSON döndür:
+    const scraperKey = process.env.SCRAPER_API_KEY;
+    const targetUrl = String(product.affiliate_url);
+    const fetchUrl = scraperKey
+      ? `https://scraperapi.com{scraperKey.trim()}&url=${encodeURIComponent(targetUrl)}&country_code=tr`
+      : targetUrl;
 
-Ürün Adı: ${body.title}
-Fırsat Fiyatı: ${body.price} TL
-Eski Fiyat: ${body.original_price || 'Belirtilmemiş'} TL
-Kategori: ${body.category || 'Günün Fırsatı'}
+    const res = await fetch(fetchUrl, { cache: 'no-store' });
+    if (!res.ok) return NextResponse.json({ success: false });
+    const html = await res.text();
 
-JSON formatı:
-{
-  "seo_description": "Ürünün öne çıkan faydalarını anlatan, akıcı 2 paragraf Türkçe SEO ürün açıklaması",
-  "social_caption": "Instagram ve Telegram için dikkat çekici başlık, indirim vurgusu, madde işaretleri ve 5 adet alakalı Türkçe hashtag içeren paylaşım metni"
-}`;
+    let rating = Number(product.rating || 0);
+    let reviewCount = Number(product.review_count || 0);
+    const reviews: { author: string; rating: string; text: string }[] = [];
 
-    const domain = ['generativelanguage', 'googleapis', 'com'].join('.');
-    const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
-    let parsed: any = null;
-
-    for (const model of models) {
+    // 1. JSON-LD AggregateRating ve Review okuma (Trendyol, Hepsiburada, D&R, Columbia, Flo, Boyner vb.)
+    const ldBlocks = [...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+    for (const m of ldBlocks) {
       try {
-        const url = `https://${domain}/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json' },
-          }),
-        });
-        if (!res.ok) continue;
-        const data = await res.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawText) {
-          parsed = JSON.parse(rawText);
-          break;
+        const parsed = JSON.parse(m[1].trim());
+        const items = Array.isArray(parsed) ? parsed : [parsed];
+        for (const obj of items) {
+          if (obj.aggregateRating) {
+            const rv = parseFloat(String(obj.aggregateRating.ratingValue || '0').replace(',', '.'));
+            const rc = parseInt(String(obj.aggregateRating.reviewCount || obj.aggregateRating.ratingCount || '0'), 10);
+            if (rv > 0 && rv <= 5) rating = rv;
+            if (rc > 0) reviewCount = rc;
+          }
+          if (Array.isArray(obj.review)) {
+            for (const r of obj.review.slice(0, 3)) {
+              const txt = String(r.reviewBody || r.description || '').trim();
+              if (txt.length > 10) {
+                reviews.push({
+                  author: String(r.author?.name || r.author || 'Doğrulanmış Alıcı'),
+                  rating: String(r.reviewRating?.ratingValue || '5'),
+                  text: txt.slice(0, 260),
+                });
+              }
+            }
+          }
         }
       } catch {}
     }
 
-    if (!parsed) {
-      return NextResponse.json({ error: 'Yapay zekâ servisi şu an yoğun, birkaç saniye sonra tekrar deneyin.' }, { status: 503 });
+    // 2. Amazon HTML yildiz ve yorum ayiklama
+    if (reviewCount === 0) {
+      const amzRating = html.match(/([0-9],[0-9])\s*\/\s*5\s*yıldız/i) || html.match(/class="a-icon-alt">([0-9],[0-9])/i);
+      const amzCount = html.match(/id="acrCustomerReviewText"[^>]*>([0-9.]+)/i);
+      if (amzRating) rating = parseFloat(amzRating[1].replace(',', '.'));
+      if (amzCount) reviewCount = parseInt(amzCount[1].replace(/\./g, ''), 10);
     }
 
-    if (body.productId) {
-      const supabaseAdmin = getAdminSupabase();
+    if (reviewCount > 0 || reviews.length > 0) {
       await supabaseAdmin
         .from('products')
         .update({
-          description: parsed.seo_description,
-          social_caption: parsed.social_caption,
-          found_by_agent: 'Kıdemli İçerik & SEO Ajanı',
+          rating: rating > 0 ? rating : 4.8,
+          review_count: reviewCount,
+          ...(reviews.length > 0 ? { reviews } : {}),
         })
-        .eq('id', body.productId);
+        .eq('id', product.id);
     }
 
-    return NextResponse.json({
-      success: true,
-      seo_description: parsed.seo_description,
-      social_caption: parsed.social_caption,
-    });
+    return NextResponse.json({ success: true, rating, reviewCount, reviewsCount: reviews.length });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'İçerik oluşturma hatası' }, { status: 500 });
+    return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

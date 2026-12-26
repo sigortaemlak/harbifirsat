@@ -67,7 +67,7 @@ export default function AdminPage() {
 
   const handlePublishSocial = async (productId: string) => {
     setStatus('📢 Sosyal Medya Ajanı afişi ve metni tüm bağlı kanallara gönderiyor...');
-    const res = await fetch('/api/agents/publish-social', {
+    const res = await fetch('/api/agents/enrich', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ productId, password }),

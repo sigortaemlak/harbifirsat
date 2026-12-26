@@ -36,18 +36,17 @@ export async function GET() {
     const amazonTag = settings?.amazon_tag?.trim() || 'harbifirsat0d-21';
     let totalAdded = 0;
 
-    // 1. Kayıtlı XML Mağazalarını RASTGELE karıştır ve her mağazadan en fazla 2 indirimli ürün al
+    // 1. Kayıtlı XML Mağazalarından (Her mağazadan EN AZ 3 adet GERÇEK ÜSTÜ ÇİZİLİ İNDİRİMLİ ürün)
     const { data: dbSources } = await supabaseAdmin.from('scout_sources').select('*').eq('is_active', true);
     if (dbSources && dbSources.length > 0) {
-      const shuffledSources = [...dbSources].sort(() => Math.random() - 0.5);
+      const shuffledSources = [...dbSources].sort(() => Math.random() - 0.5).slice(0, 3);
       const parser = new XMLParser({ ignoreAttributes: false });
 
       for (const src of shuffledSources) {
-        if (totalAdded >= 4) break;
-        let addedFromThisStore = 0;
+        let addedFromStore = 0;
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 7000);
+          const timer = setTimeout(() => controller.abort(), 8500);
           const res = await fetch(src.feed_url, { signal: controller.signal, cache: 'no-store' });
           clearTimeout(timer);
           if (!res.ok || !res.body) continue;
@@ -59,7 +58,7 @@ export async function GET() {
             const { done, value } = await reader.read();
             if (done) break;
             chunk += decoder.decode(value, { stream: true });
-            if (chunk.length > 450000) { reader.cancel(); break; }
+            if (chunk.length > 1100000) { reader.cancel(); break; }
           }
           const lastClose = Math.max(chunk.lastIndexOf('</item>'), chunk.lastIndexOf('</product>'), chunk.lastIndexOf('</urun>'));
           if (lastClose > 0) {
@@ -71,31 +70,38 @@ export async function GET() {
           const parsed = parser.parse(chunk);
           const root = parsed.rss?.channel || parsed.feed || parsed.urunler || parsed.products || Object.values(parsed)[0];
           const rawItems = root?.item || root?.entry || root?.urun || root?.product || [];
-          const itemsArray = (Array.isArray(rawItems) ? rawItems : [rawItems]).sort(() => Math.random() - 0.5);
+          const itemsArray = Array.isArray(rawItems) ? rawItems : [rawItems];
 
-          // Önce gerçek üstü çizili indirimi olanları ayır
-          const discountedFirst = itemsArray.sort((a: any, b: any) => {
-            const aHas = parsePrice(a['g:sale_price'] || a.sale_price || a.indirimli_fiyat) > 0 ? 1 : 0;
-            const bHas = parsePrice(b['g:sale_price'] || b.sale_price || b.indirimli_fiyat) > 0 ? 1 : 0;
-            return bHas - aHas;
-          });
+          // Yalnızca gerçek üstü çizili indirimi olanları filtrele ve indirim oranına göre sırala
+          const discountedItems = itemsArray
+            .map((item: any) => {
+              const listPrice = parsePrice(item['g:price'] || item.eski_fiyat || item.list_price || item.fiyat || item.price);
+              const candidates = [
+                item['g:sale_price'],
+                item.sale_price,
+                item.cart_price,
+                item.sepet_fiyati,
+                item.discount_price,
+                item.indirimli_fiyat,
+                item.special_price,
+              ].map(parsePrice).filter((v) => v > 0 && v < listPrice);
+              const salePrice = candidates.length > 0 ? Math.min(...candidates) : 0;
+              const discountPct = salePrice > 0 && listPrice > salePrice ? ((listPrice - salePrice) / listPrice) * 100 : 0;
+              return { item, listPrice, salePrice, discountPct };
+            })
+            .filter((x) => x.salePrice > 0 && x.listPrice > x.salePrice && x.discountPct >= 5)
+            .sort((a, b) => b.discountPct - a.discountPct);
 
-          for (const item of discountedFirst) {
-            if (addedFromThisStore >= 2 || totalAdded >= 4) break;
+          for (const entry of discountedItems) {
+            if (addedFromStore >= 3) break;
+            const { item, listPrice, salePrice } = entry;
             const title = String(item.title || item['g:title'] || item.ad || item.baslik || '').trim();
             const link = String(item.link?.['@_href'] || item.link || item['g:link'] || item.url || '').trim();
             const image = String(
               item['g:image_link'] || item['media:content']?.['@_url'] || item.enclosure?.['@_url'] || item.resim || item.image || ''
             ).trim();
 
-            const listPrice = parsePrice(item['g:price'] || item.eski_fiyat || item.list_price || item.fiyat || item.price);
-            const candidates = [item['g:sale_price'], item.sale_price, item.cart_price, item.sepet_fiyati, item.discount_price, item.indirimli_fiyat, item.special_price].map(parsePrice).filter(v => v > 0 && v < listPrice);
-            const salePrice = candidates.length > 0 ? Math.min(...candidates) : 0;
-
-            const finalPrice = salePrice > 0 ? salePrice : listPrice;
-            const realOldPrice = salePrice > 0 ? listPrice : 0;
-
-            if (!title || !link || !image || !finalPrice) continue;
+            if (!title || !link || !image) continue;
 
             const { data: exists } = await supabaseAdmin.from('products').select('id').eq('affiliate_url', link).maybeSingle();
             if (exists) continue;
@@ -103,28 +109,28 @@ export async function GET() {
             const { error } = await supabaseAdmin.from('products').insert([{
               title: title.slice(0, 140),
               description: `${title} — ${src.source_name} resmi mağaza kampanyası.`,
-              social_caption: `🔥 ${title.slice(0, 90)}\n\n💰 Güncel Fiyat: ${finalPrice.toLocaleString('tr-TR')} TL\n#harbifırsat #indirim #kampanya`,
-              price: finalPrice,
-              original_price: realOldPrice,
+              social_caption: `🔥 ${title.slice(0, 90)}\n\n❌ Eski Fiyat: ${listPrice.toLocaleString('tr-TR')} TL\n💰 İndirimli Fiyat: ${salePrice.toLocaleString('tr-TR')} TL\n#harbifırsat #indirim #kampanya`,
+              price: salePrice,
+              original_price: listPrice,
               image_url: image,
               category: detectSmartCategory(title, src.source_name),
               product_type: 'AFFILIATE',
               affiliate_url: link,
               approval_status: 'PENDING_APPROVAL',
-              found_by_agent: `${src.source_name} Doğrulanmış Veri Ajanı`,
+              found_by_agent: `${src.source_name} İndirim Avcısı`,
               is_active: true,
             }]);
 
             if (!error) {
               totalAdded++;
-              addedFromThisStore++;
+              addedFromStore++;
             }
           }
         } catch {}
       }
     }
 
-    // 2. Amazon Türkiye Çok Satanlar & Gerçek Üstü Çizili Fiyat Taraması (Her çalışmada mutlaka 2 ürün dener)
+    // 2. Amazon Türkiye Çok Satanlar (Yalnızca gerçek üstü çizili liste fiyatı olan EN AZ 3 ürün)
     const scraperKey = process.env.SCRAPER_API_KEY;
     if (scraperKey) {
       const amzHost = ['www', 'amazon', 'com', 'tr'].join('.');
@@ -141,11 +147,11 @@ export async function GET() {
       if (listHtml) {
         const asins = Array.from(new Set([...listHtml.matchAll(/\/dp\/([A-Z0-9]{10})/g)].map(m => m[1])))
           .sort(() => Math.random() - 0.5)
-          .slice(0, 6);
+          .slice(0, 12);
 
         let amzAdded = 0;
         for (const asin of asins) {
-          if (amzAdded >= 2) break;
+          if (amzAdded >= 3) break;
           const prodUrl = `https://${amzHost}/dp/${asin}`;
           const affUrl = `${prodUrl}?tag=${amazonTag}`;
 
@@ -161,25 +167,24 @@ export async function GET() {
           const priceStr = prodHtml.match(/class="a-price-whole">([0-9.]+)/i)?.[1];
           const price = priceStr ? parseFloat(priceStr.replace(/\./g, '')) : 0;
 
-          // Amazon sayfasındaki gerçek üstü çizili liste fiyatını yakala
           const basisMatch = prodHtml.match(/class="a-price a-text-price"[^>]*>[\s\S]*?<span class="a-offscreen">([0-9.,]+)/i);
           const oldPrice = basisMatch ? parsePrice(basisMatch[1]) : 0;
-          const realOldPrice = oldPrice > price ? oldPrice : 0;
 
-          if (!title || !image || !price) continue;
+          // Sadece gerçek üstü çizili liste fiyatı varsa ekle
+          if (!title || !image || !price || oldPrice <= price) continue;
 
           const { error } = await supabaseAdmin.from('products').insert([{
             title: title.slice(0, 140),
             description: `${title} — Amazon Türkiye çok satanlar listesinde yer alan güncel fırsat ürünü.`,
-            social_caption: `🔥 ${title.slice(0, 90)}\n\n💰 Güncel Fiyat: ${price.toLocaleString('tr-TR')} TL\n#harbifırsat #indirim #amazonfırsatları`,
+            social_caption: `🔥 ${title.slice(0, 90)}\n\n❌ Eski Fiyat: ${oldPrice.toLocaleString('tr-TR')} TL\n💰 İndirimli Fiyat: ${price.toLocaleString('tr-TR')} TL\n#harbifırsat #indirim #amazonfırsatları`,
             price,
-            original_price: realOldPrice,
+            original_price: oldPrice,
             image_url: image,
             category: detectSmartCategory(title, chosen.cat),
             product_type: 'AFFILIATE',
             affiliate_url: affUrl,
             approval_status: 'PENDING_APPROVAL',
-            found_by_agent: 'Amazon Türkiye Fırsat Ajanı',
+            found_by_agent: 'Amazon Türkiye Çok Satanlar İndirim Ajanı',
             is_active: true,
           }]);
 
@@ -194,7 +199,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       added: totalAdded,
-      message: `Çoklu mağaza ve Amazon taraması tamamlandı! ${totalAdded} adet yeni fırsat onay havuzuna eklendi.`,
+      message: `Tarama tamamlandı! Mağazalardan ve Amazon çok satanlardan ${totalAdded} adet gerçek üstü çizili indirimli ürün eklendi.`,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

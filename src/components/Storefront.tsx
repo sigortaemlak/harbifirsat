@@ -87,91 +87,12 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
         className="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all flex flex-col justify-between overflow-hidden group"
       >
         <div>
-          <a href={`/urun/${item.id}`} className="block relative">
-            <div style={{ height: '195px', overflow: 'hidden' }} className="relative w-full bg-white p-3.5 flex items-center justify-center border-b border-slate-100">
-              {discountPct > 0 && (
-                <span className="absolute top-2.5 left-2.5 z-10 bg-gradient-to-r from-red-600 to-orange-500 text-white text-[11px] font-black px-2.5 py-1 rounded-lg shadow-xs">
-                  %{discountPct} İNDİRİM
-                </span>
-              )}
-              {isFlash ? (
-                <span className="absolute bottom-2 left-2.5 z-10 bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-md flex items-center gap-1">
-                  <Zap className="w-3 h-3 fill-slate-950" /> FLAŞ FIRSAT
-                </span>
-              ) : (
-                <span className="absolute bottom-2 left-2.5 z-10 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-md">
-                  ✔ Doğrulanmış Fiyat
-                </span>
-              )}
-              <img
-                src={item.image_url || '/logo.png'}
-                alt={item.title}
-                style={{ maxHeight: '165px', width: 'auto', maxWidth: '100%', objectFit: 'contain' }}
-                className="group-hover:scale-105 transition-transform duration-300"
-              />
-            </div>
-          </a>
-
-          <div className="p-3.5 space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-              <span className="truncate">{item.category || 'Günün Fırsatı'}</span>
-              <div className="flex items-center gap-1 text-amber-500 shrink-0">
-                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                <span className="text-slate-700 font-extrabold">{rating.toFixed(1)}</span>
-                {reviewCount > 0 && <span className="text-slate-400">({reviewCount})</span>}
-              </div>
-            </div>
-
-            <a href={`/urun/${item.id}`} className="block">
-              <h3 className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 min-h-[38px] group-hover:text-red-600 transition-colors leading-snug">
-                {item.title}
-              </h3>
-            </a>
-
-            <div className="pt-1 flex items-baseline gap-2">
-              <span className="text-lg sm:text-xl font-black text-red-600">
-                {Number(item.price).toLocaleString('tr-TR')} TL
-              </span>
-              {hasDiscount && (
-                <span className="text-xs text-slate-400 line-through font-medium">
-                  {Number(item.original_price).toLocaleString('tr-TR')} TL
-                </span>
-              )}
-            </div>
-          </div>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+          <a href="https://t.me" target="_blank" rel="noopener noreferrer" className="bg-white text-red-600 hover:bg-slate-100 font-black px-2.5 py-0.5 rounded-full text-[11px]">Telegram</a>
+          <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="bg-white/20 hover:bg-white/30 text-white font-bold px-2.5 py-0.5 rounded-full text-[11px]">Instagram</a>
+          <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="bg-white/20 hover:bg-white/30 text-white font-bold px-2.5 py-0.5 rounded-full text-[11px]">Facebook</a>
+          <a href="https://x.com" target="_blank" rel="noopener noreferrer" className="bg-white/20 hover:bg-white/30 text-white font-bold px-2.5 py-0.5 rounded-full text-[11px]">X (Twitter)</a>
         </div>
-
-        <div className="px-3.5 pb-3.5 pt-1 flex gap-2">
-          <a
-            href={`/urun/${item.id}`}
-            className="flex-1 text-center bg-slate-100 hover:bg-slate-200 text-slate-800 py-2 rounded-xl text-xs font-bold transition-colors"
-          >
-            Detay &amp; Yorum
-          </a>
-          <a
-            href={item.affiliate_url || `/urun/${item.id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-1 flex items-center justify-center gap-1 bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white py-2 rounded-xl text-xs font-black shadow-xs transition-all"
-          >
-            Fırsata Git <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </div>
-      </div>
-    );
-  };
-  return (
-    <div className="min-h-screen bg-[#F6F6F6] text-slate-900 flex flex-col font-sans">
-      <div className="bg-gradient-to-r from-red-700 via-red-600 to-orange-600 text-white text-xs py-2 px-4 text-center font-bold flex flex-wrap items-center justify-center gap-2">
-        <span>✨ Gerçek İndirimin Adresi • Seçilmiş Resmi Mağaza Kampanyaları</span>
-        <a
-          href="https://t.me"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 bg-white text-red-600 hover:bg-slate-100 font-black px-2.5 py-0.5 rounded-full text-[11px] transition-colors"
-        >
-          <Send className="w-3 h-3" /> Telegram&apos;da Takip Et
-        </a>
       </div>
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">

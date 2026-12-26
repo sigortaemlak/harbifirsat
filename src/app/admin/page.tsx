@@ -5,8 +5,8 @@ import { useState } from 'react';
 export default function AdminPage() {
   const [password, setPassword] = useState('');
   const [isUnlocked, setIsUnlocked] = useState(false);
-  const [activeTab, setActiveTab] = useState<'add' | 'products' | 'xml' | 'orders' | 'agents' | 'social'>('add');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState<'add' | 'products' | 'xml' | 'orders' | 'agents' | 'social'>('add');
   const [status, setStatus] = useState('');
   const [products, setProducts] = useState<any[]>([]);
   const [feeds, setFeeds] = useState<any[]>([]);
@@ -427,9 +427,9 @@ export default function AdminPage() {
         </form>
       )}
       {activeTab === 'products' && (
-        <div className="space-y-3">
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border divide-y">
+          <div className="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
                 checked={products.length > 0 && selectedIds.length === products.length}
@@ -450,40 +450,25 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={async () => {
-                    if (!confirm(`${selectedIds.length} adet ürünü kalıcı olarak silmek istediğinize emin misiniz?`)) return;
-                    setStatus(`⏳ ${selectedIds.length} ürün toplu siliniyor...`);
-                    await Promise.all(
-                      selectedIds.map((id) =>
-                        fetch(`/api/admin/products?id=${id}&password=${encodeURIComponent(password)}`, { method: "DELETE" })
-                      )
-                    );
+                    if (!confirm(`${selectedIds.length} ürünü silmek istediğinize emin misiniz?`)) return;
+                    setStatus(`⏳ ${selectedIds.length} ürün siliniyor...`);
+                    await Promise.all(selectedIds.map((id) => fetch(`/api/admin/products?id=${id}&password=${encodeURIComponent(password)}`, { method: "DELETE" })));
                     setSelectedIds([]);
-                    setStatus(`🗑️ Seçilen ${selectedIds.length} ürün toplu olarak silindi!`);
+                    setStatus(`🗑️ ${selectedIds.length} ürün toplu silindi!`);
                     loadDashboard();
                   }}
-                  className="bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded-xl text-xs font-black shadow-xs"
+                  className="bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded-xl text-xs font-black"
                 >
                   🗑️ Seçilenleri Sil ({selectedIds.length})
                 </button>
               )}
             </div>
           </div>
-        <div className="bg-white p-6 rounded-2xl shadow-sm border divide-y">
           {products.map((p) => (
             <div key={p.id} className="py-4 flex flex-wrap justify-between items-center gap-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2.5">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.includes(p.id)}
-                      onChange={(e) =>
-                        setSelectedIds((prev) =>
-                          e.target.checked ? [...prev, p.id] : prev.filter((x) => x !== p.id)
-                        )
-                      }
-                      className="w-4 h-4 accent-red-600 rounded cursor-pointer"
-                    />
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${p.approval_status === 'PENDING_APPROVAL' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                <div className="flex items-center gap-2">
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${p.approval_status === 'PENDING_APPROVAL' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
                     {p.approval_status === 'PENDING_APPROVAL' ? 'ONAY BEKLİYOR' : 'YAYINDA'}
                   </span>
                   <p className="font-bold text-sm">{p.title}</p>

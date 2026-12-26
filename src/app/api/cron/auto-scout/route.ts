@@ -39,7 +39,7 @@ export async function GET() {
     // 1. Kayıtlı XML Mağazalarından (Her mağazadan EN AZ 3 adet GERÇEK ÜSTÜ ÇİZİLİ İNDİRİMLİ ürün)
     const { data: dbSources } = await supabaseAdmin.from('scout_sources').select('*').eq('is_active', true);
     if (dbSources && dbSources.length > 0) {
-      const shuffledSources = [...dbSources].sort(() => Math.random() - 0.5).slice(0, 3);
+      const shuffledSources = [...dbSources].sort(() => Math.random() - 0.5);
       const parser = new XMLParser({ ignoreAttributes: false });
 
       for (const src of shuffledSources) {

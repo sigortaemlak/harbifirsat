@@ -70,7 +70,7 @@ export async function POST(req: Request) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: product.title,
-          price: product.price,
+          price: `${Number(product.price).toLocaleString("tr-TR")} TL`,
           original_price: product.original_price,
           discount_percent: discount,
           category: product.category,

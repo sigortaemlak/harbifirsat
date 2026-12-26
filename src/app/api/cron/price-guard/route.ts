@@ -11,7 +11,7 @@ export async function GET() {
       .select('id, title, price, original_price, affiliate_url, image_url')
       .eq('is_active', true)
       .eq('approval_status', 'APPROVED')
-      .order('updated_at', { ascending: true, nullsFirst: true })
+      .order('created_at', { ascending: true })
       .limit(50);
 
     if (!products || products.length === 0) {

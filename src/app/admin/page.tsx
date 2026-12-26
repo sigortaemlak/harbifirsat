@@ -609,6 +609,18 @@ export default function AdminPage() {
             <button type="button" onClick={handleAutoHunt} className="bg-amber-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-amber-700">
               🕵️ Şimdi Fırsatları Bul &amp; Getir
             </button>
+  <button
+    onClick={async () => {
+      setStatus("🛡️ Fiyat ve stok bekçisi tüm ürünleri denetliyor...");
+      const r = await fetch("/api/cron/price-guard");
+      const d = await r.json();
+      setStatus(d.message ? `✅ ${d.message}` : "❌ Denetim hatası");
+      loadDashboard();
+    }}
+    className="ml-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xs"
+  >
+    🛡️ Fiyat & Stok Denetimi Başlat
+  </button>
           </div>
           <h2 className="text-lg font-bold">🕵️ Özel RSS / XML Kaynağı Tara (Otomatik Kampanya & RSS/XML Tarayıcı)</h2>
           <p className="text-xs text-slate-500">

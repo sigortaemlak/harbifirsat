@@ -36,11 +36,15 @@ export async function GET() {
     const amazonTag = settings?.amazon_tag?.trim() || 'harbifirsat0d-21';
     let totalAdded = 0;
 
-    // 1. Kayıtlı XML Mağaza Beslemeleri (ReklamAction / Admitad)
+    // 1. Kayıtlı XML Mağazalarını RASTGELE karıştır ve her mağazadan en fazla 2 indirimli ürün al
     const { data: dbSources } = await supabaseAdmin.from('scout_sources').select('*').eq('is_active', true);
     if (dbSources && dbSources.length > 0) {
+      const shuffledSources = [...dbSources].sort(() => Math.random() - 0.5);
       const parser = new XMLParser({ ignoreAttributes: false });
-      for (const src of dbSources) {
+
+      for (const src of shuffledSources) {
+        if (totalAdded >= 4) break;
+        let addedFromThisStore = 0;
         try {
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 7000);
@@ -55,7 +59,7 @@ export async function GET() {
             const { done, value } = await reader.read();
             if (done) break;
             chunk += decoder.decode(value, { stream: true });
-            if (chunk.length > 250000) { reader.cancel(); break; }
+            if (chunk.length > 450000) { reader.cancel(); break; }
           }
           const lastClose = Math.max(chunk.lastIndexOf('</item>'), chunk.lastIndexOf('</product>'), chunk.lastIndexOf('</urun>'));
           if (lastClose > 0) {
@@ -67,10 +71,17 @@ export async function GET() {
           const parsed = parser.parse(chunk);
           const root = parsed.rss?.channel || parsed.feed || parsed.urunler || parsed.products || Object.values(parsed)[0];
           const rawItems = root?.item || root?.entry || root?.urun || root?.product || [];
-          const itemsArray = (Array.isArray(rawItems) ? rawItems : [rawItems]).slice(0, 10);
+          const itemsArray = (Array.isArray(rawItems) ? rawItems : [rawItems]).sort(() => Math.random() - 0.5);
 
-          for (const item of itemsArray) {
-            if (totalAdded >= 5) break;
+          // Önce gerçek üstü çizili indirimi olanları ayır
+          const discountedFirst = itemsArray.sort((a: any, b: any) => {
+            const aHas = parsePrice(a['g:sale_price'] || a.sale_price || a.indirimli_fiyat) > 0 ? 1 : 0;
+            const bHas = parsePrice(b['g:sale_price'] || b.sale_price || b.indirimli_fiyat) > 0 ? 1 : 0;
+            return bHas - aHas;
+          });
+
+          for (const item of discountedFirst) {
+            if (addedFromThisStore >= 2 || totalAdded >= 4) break;
             const title = String(item.title || item['g:title'] || item.ad || item.baslik || '').trim();
             const link = String(item.link?.['@_href'] || item.link || item['g:link'] || item.url || '').trim();
             const image = String(
@@ -104,30 +115,37 @@ export async function GET() {
               is_active: true,
             }]);
 
-            if (!error) totalAdded++;
+            if (!error) {
+              totalAdded++;
+              addedFromThisStore++;
+            }
           }
         } catch {}
       }
     }
 
-    // 2. Amazon Türkiye Çok Satanlar Taraması
+    // 2. Amazon Türkiye Çok Satanlar & Gerçek Üstü Çizili Fiyat Taraması (Her çalışmada mutlaka 2 ürün dener)
     const scraperKey = process.env.SCRAPER_API_KEY;
-    if (totalAdded < 4 && scraperKey) {
+    if (scraperKey) {
       const amzHost = ['www', 'amazon', 'com', 'tr'].join('.');
       const categoryUrls = [
         { url: `https://${amzHost}/gp/bestsellers/electronics`, cat: 'Elektronik' },
         { url: `https://${amzHost}/gp/bestsellers/kitchen`, cat: 'Ev & Mutfak' },
         { url: `https://${amzHost}/gp/bestsellers/hpc`, cat: 'Kişisel Bakım' },
+        { url: `https://${amzHost}/gp/bestsellers/sports`, cat: 'Spor & Outdoor' },
       ];
 
       const chosen = categoryUrls[Math.floor(Math.random() * categoryUrls.length)];
       const listHtml = await fetchViaProAgent(chosen.url, scraperKey);
 
       if (listHtml) {
-        const asins = Array.from(new Set([...listHtml.matchAll(/\/dp\/([A-Z0-9]{10})/g)].map(m => m[1]))).slice(0, 6);
+        const asins = Array.from(new Set([...listHtml.matchAll(/\/dp\/([A-Z0-9]{10})/g)].map(m => m[1])))
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 6);
 
+        let amzAdded = 0;
         for (const asin of asins) {
-          if (totalAdded >= 5) break;
+          if (amzAdded >= 2) break;
           const prodUrl = `https://${amzHost}/dp/${asin}`;
           const affUrl = `${prodUrl}?tag=${amazonTag}`;
 
@@ -143,6 +161,11 @@ export async function GET() {
           const priceStr = prodHtml.match(/class="a-price-whole">([0-9.]+)/i)?.[1];
           const price = priceStr ? parseFloat(priceStr.replace(/\./g, '')) : 0;
 
+          // Amazon sayfasındaki gerçek üstü çizili liste fiyatını yakala
+          const basisMatch = prodHtml.match(/class="a-price a-text-price"[^>]*>[\s\S]*?<span class="a-offscreen">([0-9.,]+)/i);
+          const oldPrice = basisMatch ? parsePrice(basisMatch[1]) : 0;
+          const realOldPrice = oldPrice > price ? oldPrice : 0;
+
           if (!title || !image || !price) continue;
 
           const { error } = await supabaseAdmin.from('products').insert([{
@@ -150,17 +173,20 @@ export async function GET() {
             description: `${title} — Amazon Türkiye çok satanlar listesinde yer alan güncel fırsat ürünü.`,
             social_caption: `🔥 ${title.slice(0, 90)}\n\n💰 Güncel Fiyat: ${price.toLocaleString('tr-TR')} TL\n#harbifırsat #indirim #amazonfırsatları`,
             price,
-            original_price: 0,
+            original_price: realOldPrice,
             image_url: image,
             category: detectSmartCategory(title, chosen.cat),
             product_type: 'AFFILIATE',
             affiliate_url: affUrl,
             approval_status: 'PENDING_APPROVAL',
-            found_by_agent: 'Kıdemli E-Ticaret Veri Ajanı',
+            found_by_agent: 'Amazon Türkiye Fırsat Ajanı',
             is_active: true,
           }]);
 
-          if (!error) totalAdded++;
+          if (!error) {
+            totalAdded++;
+            amzAdded++;
+          }
         }
       }
     }
@@ -168,7 +194,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       added: totalAdded,
-      message: `Tarama tamamlandı! ${totalAdded} adet doğrulanmış fiyatlı fırsat onay havuzuna eklendi.`,
+      message: `Çoklu mağaza ve Amazon taraması tamamlandı! ${totalAdded} adet yeni fırsat onay havuzuna eklendi.`,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

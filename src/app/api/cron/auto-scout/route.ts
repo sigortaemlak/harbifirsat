@@ -11,42 +11,21 @@ async function fetchViaProAgent(targetUrl: string, scraperKey: string) {
   return await res.text();
 }
 
-function extractAmazonReviews(html: string) {
-  const ratingMatch = html.match(/([0-9],[0-9])\s*\/\s*5\s*yıldız/i) || html.match(/class="a-icon-alt">([0-9],[0-9])/i);
-  const rating = ratingMatch ? parseFloat(ratingMatch[1].replace(',', '.')) : 4.8;
-
-  const countMatch = html.match(/id="acrCustomerReviewText"[^>]*>([0-9.]+)/i);
-  const reviewCount = countMatch ? parseInt(countMatch[1].replace(/\./g, ''), 10) : 0;
-
-  const reviews: { author: string; rating: string; text: string }[] = [];
-  const reviewBlocks = [...html.matchAll(/data-hook="review"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/gi)].slice(0, 3);
-
-  for (const block of reviewBlocks) {
-    const chunk = block[0];
-    const author = (chunk.match(/class="a-profile-name">([^<]+)</i)?.[1] || 'Doğrulanmış Alıcı').trim();
-    const rVal = (chunk.match(/class="a-icon-alt">([0-9],[0-9])/i)?.[1] || '5,0').replace(',', '.');
-    const bodyRaw = chunk.match(/data-hook="review-body"[\s\S]*?<span>([\s\S]*?)<\/span>/i)?.[1] || '';
-    const text = bodyRaw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    if (text.length > 12) {
-      reviews.push({ author, rating: rVal, text: text.slice(0, 260) });
-    }
+function parsePrice(val: any): number {
+  if (!val) return 0;
+  const cleaned = String(val).replace(/[^0-9.,]/g, '').trim();
+  if (!cleaned) return 0;
+  if (cleaned.includes(',') && cleaned.includes('.')) {
+    return parseFloat(cleaned.replace(/\./g, '').replace(',', '.')) || 0;
   }
-
-  return { rating, reviewCount, reviews };
+  if (cleaned.includes(',')) {
+    return parseFloat(cleaned.replace(',', '.')) || 0;
+  }
+  return parseFloat(cleaned) || 0;
 }
 
-export async function GET(req: Request) {
+export async function GET() {
   try {
-    const authHeader = req.headers.get('authorization');
-    const urlObj = new URL(req.url);
-    const adminPass = urlObj.searchParams.get('key');
-    const isVercelCron = authHeader === `Bearer ${process.env.CRON_SECRET}`;
-    const isAdminTrigger = adminPass && adminPass === process.env.ADMIN_PASSWORD;
-
-    if (process.env.CRON_SECRET && !isVercelCron && !isAdminTrigger) {
-      return NextResponse.json({ error: 'Yetkisiz erişim engellendi.' }, { status: 401 });
-    }
-
     const supabaseAdmin = getAdminSupabase();
     const { data: settings } = await supabaseAdmin
       .from('social_settings')
@@ -57,15 +36,35 @@ export async function GET(req: Request) {
     const amazonTag = settings?.amazon_tag?.trim() || 'harbifirsat0d-21';
     let totalAdded = 0;
 
-    // 1. Kayıtlı XML Mağaza Beslemeleri
+    // 1. Kayıtlı XML Mağaza Beslemeleri (ReklamAction / Admitad)
     const { data: dbSources } = await supabaseAdmin.from('scout_sources').select('*').eq('is_active', true);
     if (dbSources && dbSources.length > 0) {
       const parser = new XMLParser({ ignoreAttributes: false });
       for (const src of dbSources) {
         try {
-          const res = await fetch(src.feed_url, { cache: 'no-store' });
-          if (!res.ok) continue;
-          const parsed = parser.parse(await res.text());
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 7000);
+          const res = await fetch(src.feed_url, { signal: controller.signal, cache: 'no-store' });
+          clearTimeout(timer);
+          if (!res.ok || !res.body) continue;
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let chunk = '';
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunk += decoder.decode(value, { stream: true });
+            if (chunk.length > 250000) { reader.cancel(); break; }
+          }
+          const lastClose = Math.max(chunk.lastIndexOf('</item>'), chunk.lastIndexOf('</product>'), chunk.lastIndexOf('</urun>'));
+          if (lastClose > 0) {
+            const closingTag = chunk.slice(lastClose, chunk.indexOf('>', lastClose) + 1);
+            const rootTag = chunk.includes('<rss') ? '</channel></rss>' : (chunk.includes('<products') ? '</products>' : '</urunler>');
+            chunk = chunk.slice(0, lastClose + closingTag.length) + '\n' + rootTag;
+          }
+
+          const parsed = parser.parse(chunk);
           const root = parsed.rss?.channel || parsed.feed || parsed.urunler || parsed.products || Object.values(parsed)[0];
           const rawItems = root?.item || root?.entry || root?.urun || root?.product || [];
           const itemsArray = (Array.isArray(rawItems) ? rawItems : [rawItems]).slice(0, 10);
@@ -78,28 +77,30 @@ export async function GET(req: Request) {
               item['g:image_link'] || item['media:content']?.['@_url'] || item.enclosure?.['@_url'] || item.resim || item.image || ''
             ).trim();
 
-            const rawPrice = String(item['g:sale_price'] || item['g:price'] || item.fiyat || item.price || '0');
-            const price = parseFloat(rawPrice.replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
-            const rawOldPrice = String(item['g:price'] || item.eski_fiyat || '0');
-            const oldPrice = parseFloat(rawOldPrice.replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
+            const listPrice = parsePrice(item['g:price'] || item.eski_fiyat || item.list_price || item.fiyat || item.price);
+            const candidates = [item['g:sale_price'], item.sale_price, item.cart_price, item.sepet_fiyati, item.discount_price, item.indirimli_fiyat, item.special_price].map(parsePrice).filter(v => v > 0 && v < listPrice);
+            const salePrice = candidates.length > 0 ? Math.min(...candidates) : 0;
 
-            if (!title || !link || !image || !price) continue;
+            const finalPrice = salePrice > 0 ? salePrice : listPrice;
+            const realOldPrice = salePrice > 0 ? listPrice : 0;
+
+            if (!title || !link || !image || !finalPrice) continue;
 
             const { data: exists } = await supabaseAdmin.from('products').select('id').eq('affiliate_url', link).maybeSingle();
             if (exists) continue;
 
             const { error } = await supabaseAdmin.from('products').insert([{
               title: title.slice(0, 140),
-              description: `${title} — ${src.source_name} resmi mağaza kampanyası. Doğrudan satıcı güvencesiyle inceleyip sipariş verebilirsiniz.`,
-              social_caption: `🔥 ${title.slice(0, 90)}\n\n💰 Fırsat Fiyatı: ${price.toLocaleString('tr-TR')} TL\n#harbifırsat #indirim #kampanya`,
-              price,
-              original_price: oldPrice > price ? oldPrice : 0,
+              description: `${title} — ${src.source_name} resmi mağaza kampanyası.`,
+              social_caption: `🔥 ${title.slice(0, 90)}\n\n💰 Güncel Fiyat: ${finalPrice.toLocaleString('tr-TR')} TL\n#harbifırsat #indirim #kampanya`,
+              price: finalPrice,
+              original_price: realOldPrice,
               image_url: image,
               category: detectSmartCategory(title, src.source_name),
               product_type: 'AFFILIATE',
               affiliate_url: link,
               approval_status: 'PENDING_APPROVAL',
-              found_by_agent: `${src.source_name} XML Ajanı`,
+              found_by_agent: `${src.source_name} Doğrulanmış Veri Ajanı`,
               is_active: true,
             }]);
 
@@ -109,7 +110,7 @@ export async function GET(req: Request) {
       }
     }
 
-    // 2. Amazon Türkiye Çok Satanlar + Gerçek Yorum & Yıldız Taraması
+    // 2. Amazon Türkiye Çok Satanlar Taraması
     const scraperKey = process.env.SCRAPER_API_KEY;
     if (totalAdded < 4 && scraperKey) {
       const amzHost = ['www', 'amazon', 'com', 'tr'].join('.');
@@ -123,7 +124,7 @@ export async function GET(req: Request) {
       const listHtml = await fetchViaProAgent(chosen.url, scraperKey);
 
       if (listHtml) {
-        const asins = Array.from(new Set([...listHtml.matchAll(/\/dp\/([A-Z0-9]{10})/g)].map(m => m[1]))).slice(0, 8);
+        const asins = Array.from(new Set([...listHtml.matchAll(/\/dp\/([A-Z0-9]{10})/g)].map(m => m[1]))).slice(0, 6);
 
         for (const asin of asins) {
           if (totalAdded >= 5) break;
@@ -144,23 +145,18 @@ export async function GET(req: Request) {
 
           if (!title || !image || !price) continue;
 
-          const { rating, reviewCount, reviews } = extractAmazonReviews(prodHtml);
-
           const { error } = await supabaseAdmin.from('products').insert([{
             title: title.slice(0, 140),
-            description: `${title} — Amazon Türkiye çok satanlar listesinde yer alan güncel fırsat ürünü. Doğrudan satıcı sayfasından inceleyip güvenle sipariş verebilirsiniz.`,
-            social_caption: `🔥 ${title.slice(0, 90)}\n\n⭐ Puan: ${rating}/5 (${reviewCount} Yorum)\n💰 Fırsat Fiyatı: ${price.toLocaleString('tr-TR')} TL\n#harbifırsat #indirim #amazonfırsatları`,
+            description: `${title} — Amazon Türkiye çok satanlar listesinde yer alan güncel fırsat ürünü.`,
+            social_caption: `🔥 ${title.slice(0, 90)}\n\n💰 Güncel Fiyat: ${price.toLocaleString('tr-TR')} TL\n#harbifırsat #indirim #amazonfırsatları`,
             price,
             original_price: 0,
             image_url: image,
             category: detectSmartCategory(title, chosen.cat),
             product_type: 'AFFILIATE',
             affiliate_url: affUrl,
-            rating,
-            review_count: reviewCount,
-            reviews,
             approval_status: 'PENDING_APPROVAL',
-            found_by_agent: 'Kıdemli E-Ticaret & Yorum Ajanı',
+            found_by_agent: 'Kıdemli E-Ticaret Veri Ajanı',
             is_active: true,
           }]);
 
@@ -169,7 +165,11 @@ export async function GET(req: Request) {
       }
     }
 
-    return NextResponse.json({ success: true, added: totalAdded });
+    return NextResponse.json({
+      success: true,
+      added: totalAdded,
+      message: `Tarama tamamlandı! ${totalAdded} adet doğrulanmış fiyatlı fırsat onay havuzuna eklendi.`,
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

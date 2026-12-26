@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 
+export const maxDuration = 60;
+
 export async function GET() {
   try {
     const supabaseAdmin = getAdminSupabase();
@@ -9,11 +11,11 @@ export async function GET() {
       .select('id, title, price, original_price, affiliate_url, image_url')
       .eq('is_active', true)
       .eq('approval_status', 'APPROVED')
-      .order('created_at', { ascending: true })
-      .limit(12);
+      .order('updated_at', { ascending: true, nullsFirst: true })
+      .limit(50);
 
     if (!products || products.length === 0) {
-      return NextResponse.json({ success: true, checked: 0 });
+      return NextResponse.json({ success: true, checked: 0, message: 'Denetlenecek aktif vitrin ürünü bulunamadı.' });
     }
 
     const scraperKey = process.env.SCRAPER_API_KEY;
@@ -22,17 +24,16 @@ export async function GET() {
 
     for (const p of products) {
       try {
-        // 1. Görsel linki hâlâ çalışıyor mu?
+        // 1. Görsel linki sağlammı?
         if (p.image_url) {
           const imgCheck = await fetch(p.image_url, { method: 'HEAD' }).catch(() => null);
-          if (imgCheck && imgCheck.status === 404) {
-            await supabaseAdmin.from('products').update({ is_active: false }).eq('id', p.id);
+          if (imgCheck && (imgCheck.status === 404 || imgCheck.status === 410)) {
+            await supabaseAdmin.from('products').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', p.id);
             deactivated++;
             continue;
           }
         }
 
-        // 2. Satıcı sayfası stok ve güncel fiyat denetimi
         if (!p.affiliate_url) continue;
         const targetUrl = String(p.affiliate_url);
         const fetchUrl = scraperKey
@@ -41,28 +42,31 @@ export async function GET() {
 
         const res = await fetch(fetchUrl, { cache: 'no-store' });
         if (res.status === 404 || res.status === 410) {
-          await supabaseAdmin.from('products').update({ is_active: false }).eq('id', p.id);
+          await supabaseAdmin.from('products').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', p.id);
           deactivated++;
           continue;
         }
-        if (!res.ok) continue;
+        if (!res.ok) {
+          await supabaseAdmin.from('products').update({ updated_at: new Date().toISOString() }).eq('id', p.id);
+          continue;
+        }
 
         const html = await res.text();
         const lowerHtml = html.toLowerCase();
 
-        // Stok tükendi ibaresi varsa ürünü vitrinden kaldır
+        // 2. Stok tükenmişse ürünü vitrinden kaldır
         if (
           lowerHtml.includes('bu ürün tükendi') ||
           lowerHtml.includes('stokta yok') ||
           lowerHtml.includes('currently unavailable') ||
           lowerHtml.includes('satışa kapalı')
         ) {
-          await supabaseAdmin.from('products').update({ is_active: false }).eq('id', p.id);
+          await supabaseAdmin.from('products').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', p.id);
           deactivated++;
           continue;
         }
 
-        // JSON-LD içerisinden güncel gerçek satıcı fiyatını yakala
+        // 3. Güncel gerçek satıcı fiyatını yakala ve değiştiyse güncelle
         const priceMatch = html.match(/"price"\s*:\s*"?([0-9]+(?:\.[0-9]+)?)"?/i);
         if (priceMatch) {
           const livePrice = parseFloat(priceMatch[1]);
@@ -72,11 +76,15 @@ export async function GET() {
               .update({
                 price: livePrice,
                 original_price: Number(p.original_price) > livePrice ? Number(p.original_price) : 0,
+                updated_at: new Date().toISOString(),
               })
               .eq('id', p.id);
             priceUpdated++;
+            continue;
           }
         }
+
+        await supabaseAdmin.from('products').update({ updated_at: new Date().toISOString() }).eq('id', p.id);
       } catch {}
     }
 
@@ -86,7 +94,13 @@ export async function GET() {
       items_processed: products.length,
     }]);
 
-    return NextResponse.json({ success: true, checked: products.length, deactivated, priceUpdated });
+    return NextResponse.json({
+      success: true,
+      checked: products.length,
+      deactivated,
+      priceUpdated,
+      message: `${products.length} ürün denetlendi: ${deactivated} tükenen ürün kaldırıldı, ${priceUpdated} ürün fiyatı güncellendi.`,
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

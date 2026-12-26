@@ -452,7 +452,15 @@ export default function AdminPage() {
                   onClick={async () => {
                     if (!confirm(`${selectedIds.length} ürünü silmek istediğinize emin misiniz?`)) return;
                     setStatus(`⏳ ${selectedIds.length} ürün siliniyor...`);
-                    await Promise.all(selectedIds.map((id) => fetch(`/api/admin/products?id=${id}&password=${encodeURIComponent(password)}`, { method: "DELETE" })));
+                    const delRes = await fetch("/api/admin/products", {
+                      method: "DELETE",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ password, ids: selectedIds }),
+                    });
+                    if (!delRes.ok) {
+                      setStatus("❌ Toplu silme sırasında yetki hatası oluştu.");
+                      return;
+                    }
                     setSelectedIds([]);
                     setStatus(`🗑️ ${selectedIds.length} ürün toplu silindi!`);
                     loadDashboard();

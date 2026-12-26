@@ -113,14 +113,23 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    const { id, table = 'products', password } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const url = new URL(req.url);
+    const password = body.password || url.searchParams.get("password");
+    const id = body.id || url.searchParams.get("id");
+    const ids = Array.isArray(body.ids) ? body.ids : (id ? [id] : []);
+
     if (password !== process.env.ADMIN_PASSWORD) {
-      return NextResponse.json({ error: 'Hatalı admin şifresi!' }, { status: 401 });
+      return NextResponse.json({ error: "Hatalı admin şifresi!" }, { status: 401 });
     }
+    if (ids.length === 0) {
+      return NextResponse.json({ error: "Silinecek ürün seçilmedi." }, { status: 400 });
+    }
+
     const supabaseAdmin = getAdminSupabase();
-    const { error } = await supabaseAdmin.from(table).delete().eq('id', id);
+    const { error } = await supabaseAdmin.from("products").delete().in("id", ids);
     if (error) throw error;
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, deleted: ids.length });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

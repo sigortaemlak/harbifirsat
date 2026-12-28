@@ -67,10 +67,10 @@ export default function AdminPage() {
   };
 
   const handlePublishSocial = async (productId: string) => {
-    setStatus("✅ Ürün onaylandı ve vitrine eklendi!"); loadDashboard();
-    const res = await fetch('/api/agents/publish-social', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    setStatus("📢 Sosyal Medya Ajanı afişi ve metni tüm kanallara gönderiyor...");
+    const res = await fetch("/api/agents/publish-social", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ productId, password }),
     });
     const data = await res.json();

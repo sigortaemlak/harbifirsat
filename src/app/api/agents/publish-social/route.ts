@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     const { data: product } = await supabaseAdmin
       .from('products')
       .select('*')
-      .eq('id', body.productId)
+      .eq('id', body.productId || body.id)
       .single();
 
     if (!product) {

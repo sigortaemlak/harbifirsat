@@ -30,7 +30,7 @@ async function scanSingleXmlSource(src: any, supabaseAdmin: any, parser: XMLPars
   let addedFromStore = 0;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7500);
+    const timer = setTimeout(() => controller.abort(), 4500);
     const res = await fetch(src.feed_url, { signal: controller.signal, cache: 'no-store' });
     clearTimeout(timer);
     if (!res.ok || !res.body) return 0;
@@ -121,12 +121,9 @@ export async function GET() {
     const { data: dbSources } = await supabaseAdmin.from('scout_sources').select('*').eq('is_active', true);
     if (dbSources && dbSources.length > 0) {
       const parser = new XMLParser({ ignoreAttributes: false });
-      const batchSize = 6;
-      for (let i = 0; i < dbSources.length; i += batchSize) {
-        const batch = dbSources.slice(i, i + batchSize);
-        const results = await Promise.all(batch.map((src) => scanSingleXmlSource(src, supabaseAdmin, parser)));
-        totalAdded += results.reduce((sum, n) => sum + n, 0);
-      }
+      const randomSix = [...dbSources].sort(() => Math.random() - 0.5).slice(0, 6);
+      const results = await Promise.all(randomSix.map((src) => scanSingleXmlSource(src, supabaseAdmin, parser)));
+      totalAdded += results.reduce((sum, n) => sum + n, 0);
     }
 
     // 2. Amazon Türkiye Çok Satanlar (Gerçek üstü çizili indirimli 3 ürün)

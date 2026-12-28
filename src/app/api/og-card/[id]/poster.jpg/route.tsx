@@ -5,47 +5,127 @@ export const runtime = 'nodejs';
 
 
 function detectBrandInfo(product: any): { name: string; domain: string } {
-  const text = (String(product?.title || "") + " " + String(product?.found_by_agent || "") + " " + String(product?.image_url || "")).toLowerCase();
+  const title = String(product?.title || "").trim();
+  const agent = String(product?.found_by_agent || "").trim();
+  const text = (title + " " + agent + " " + String(product?.image_url || "")).toLowerCase();
+
   const brands: Array<[RegExp, string, string]> = [
     [/\barena\b/, "ARENA", "arenasport.com"],
+    [/under\s*armour/, "UNDER ARMOUR", "underarmour.com"],
+    [/daniel\s*wellington|sheffield|petite\s*melrose/, "DANIEL WELLINGTON", "danielwellington.com"],
     [/puma/, "PUMA", "puma.com"],
     [/nike|jordan/, "NIKE", "nike.com"],
     [/adidas/, "ADIDAS", "adidas.com"],
+    [/new\s*balance/, "NEW BALANCE", "newbalance.com.tr"],
+    [/skechers/, "SKECHERS", "skechers.com.tr"],
+    [/converse/, "CONVERSE", "converse.com.tr"],
+    [/\bvans\b/, "VANS", "vans.com.tr"],
+    [/\bcrocs\b/, "CROCS", "crocs.com.tr"],
     [/timberland/, "TIMBERLAND", "timberland.com"],
     [/levi'?s/, "LEVI'S", "levi.com"],
     [/columbia/, "COLUMBIA", "columbia.com"],
+    [/north\s*face/, "THE NORTH FACE", "thenorthface.com.tr"],
+    [/jack\s*wolfskin/, "JACK WOLFSKIN", "jack-wolfskin.com"],
     [/slazenger/, "SLAZENGER", "slazenger.com"],
     [/reebok/, "REEBOK", "reebok.com"],
     [/salomon/, "SALOMON", "salomon.com"],
+    [/hummel/, "HUMMEL", "hummel.com.tr"],
+    [/\blotto\b/, "LOTTO", "lotto.it"],
+    [/\bkappa\b/, "KAPPA", "kappa.com"],
+    [/\bfila\b/, "FILA", "fila.com"],
     [/koton/, "KOTON", "koton.com"],
     [/colin'?s/, "COLIN'S", "colins.com.tr"],
+    [/\bmavi\b/, "MAVİ", "mavi.com"],
+    [/defacto/, "DEFACTO", "defacto.com.tr"],
+    [/lc\s*waikiki|lcw/, "LC WAIKIKI", "lcw.com"],
     [/hatemo[gğ]lu/, "HATEMOĞLU", "hatemoglu.com"],
-    [/uss*polo|uspa/, "U.S. POLO ASSN.", "uspoloassn.com.tr"],
+    [/ki[gğ][ıi]l[ıi]/, "KİĞILI", "kigili.com"],
+    [/alt[ıi]ny[ıi]ld[ıi]z/, "ALTINYILDIZ", "altinyildizclassics.com"],
+    [/damat|tween/, "DS DAMAT", "dsdamat.com"],
+    [/pierre\s*cardin/, "PIERRE CARDIN", "pierrecardin.com.tr"],
+    [/us\s*polo|u\.s\.\s*polo|uspa/, "U.S. POLO ASSN.", "uspoloassn.com.tr"],
+    [/tommy\s*hilfiger/, "TOMMY HILFIGER", "tommy.com"],
+    [/calvin\s*klein/, "CALVIN KLEIN", "calvinklein.com"],
+    [/lacoste/, "LACOSTE", "lacoste.com.tr"],
+    [/\bguess\b/, "GUESS", "guess.eu"],
+    [/\bnetwork\b/, "NETWORK", "network.com.tr"],
+    [/ipekyol/, "İPEKYOL", "ipekyol.com.tr"],
+    [/derimod/, "DERİMOD", "derimod.com.tr"],
+    [/hoti[cç]/, "HOTİÇ", "hotic.com.tr"],
+    [/bambi/, "BAMBI", "bambiayakkabi.com.tr"],
     [/dagi/, "DAGİ", "dagi.com.tr"],
     [/casio/, "CASIO", "casio.com"],
-    [/beverlys*hills/, "BEVERLY HILLS POLO", "saatvesaat.com.tr"],
-    [/saats*&s*saat|saatvesaat/, "SAAT & SAAT", "saatvesaat.com.tr"],
-    [/k[uü]tahyas*porselen/, "KÜTAHYA PORSELEN", "kutahyaporselen.com"],
+    [/fossil/, "FOSSIL", "fossil.com"],
+    [/swatch/, "SWATCH", "swatch.com"],
+    [/seiko/, "SEIKO", "seikowatches.com"],
+    [/ray-?ban/, "RAY-BAN", "ray-ban.com"],
+    [/beverly\s*hills/, "BEVERLY HILLS POLO", "saatvesaat.com.tr"],
+    [/saat\s*&\s*saat|saatvesaat/, "SAAT & SAAT", "saatvesaat.com.tr"],
+    [/k[uü]tahya\s*porselen/, "KÜTAHYA PORSELEN", "kutahyaporselen.com"],
+    [/karaca/, "KARACA", "karaca.com"],
+    [/tefal/, "TEFAL", "tefal.com.tr"],
+    [/korkmaz/, "KORKMAZ", "korkmazstore.com.tr"],
+    [/emsan/, "EMSAN", "emsan.com.tr"],
+    [/schafer/, "SCHAFER", "schafer.com.tr"],
+    [/pa[sş]abah[cç]e/, "PAŞABAHÇE", "pasabahcemagazalari.com"],
+    [/madame\s*coco/, "MADAME COCO", "madamecoco.com"],
+    [/english\s*home/, "ENGLISH HOME", "englishhome.com"],
+    [/ta[cç]\b|linens/, "TAÇ & LINENS", "tac.com.tr"],
+    [/yata[sş]|enza\s*home/, "YATAŞ", "yatasbedding.com.tr"],
     [/stanley/, "STANLEY", "stanley1913.com"],
     [/philips/, "PHILIPS", "philips.com.tr"],
-    [/apple|iphone|airpods|earpods/, "APPLE", "apple.com"],
+    [/bosch/, "BOSCH", "bosch-home.com.tr"],
+    [/braun/, "BRAUN", "braun.com"],
+    [/dyson/, "DYSON", "dyson.com.tr"],
+    [/ar[cç]elik/, "ARÇELİK", "arcelik.com.tr"],
+    [/beko/, "BEKO", "beko.com.tr"],
+    [/vestel/, "VESTEL", "vestel.com.tr"],
+    [/fakir/, "FAKİR", "fakir.com.tr"],
+    [/arzum/, "ARZUM", "arzum.com.tr"],
+    [/apple|iphone|airpods|earpods|ipad|macbook/, "APPLE", "apple.com"],
     [/samsung/, "SAMSUNG", "samsung.com"],
-    [/xiaomi/, "XIAOMI", "mi.com"],
+    [/xiaomi|redmi/, "XIAOMI", "mi.com"],
+    [/\bjbl\b/, "JBL", "jbl.com"],
+    [/\bsony\b/, "SONY", "sony.com.tr"],
     [/duracell/, "DURACELL", "duracell.com"],
     [/ledvance/, "LEDVANCE", "ledvance.com"],
     [/ko[cç]ta[sş]/, "KOÇTAŞ", "koctas.com.tr"],
     [/ebebek|e-bebek/, "EBEBEK", "ebebek.com"],
-    [/flo|kinetix|polaris/, "FLO", "flo.com.tr"],
-    [/ayakkab[ıi]s*d[uü]nyas[ıi]|twigy/, "AYAKKABI DÜNYASI", "ayakkabidunyasi.com.tr"],
-    [/d&r|dr.com.tr|lego/, "D&R", "dr.com.tr"],
-    [/solgar|doppelherz|vitaminler|supplementler/, "SUPPLEMENTLER", "supplementler.com"],
-    [/ta[cç]|linens/, "TAÇ & LINENS", "tac.com.tr"],
+    [/chicco/, "CHICCO", "chicco.com.tr"],
+    [/prima|pampers/, "PRİMA", "prima.com.tr"],
+    [/\bflo\b|kinetix|polaris/, "FLO", "flo.com.tr"],
+    [/ayakkab[ıi]\s*d[uü]nyas[ıi]|twigy/, "AYAKKABI DÜNYASI", "ayakkabidunyasi.com.tr"],
+    [/d&r|dr\.com\.tr|lego/, "D&R", "dr.com.tr"],
+    [/solgar|doppelherz|vitaminler|supplementler|orzax|ocean/, "SUPPLEMENTLER", "supplementler.com"],
+    [/yves\s*rocher/, "YVES ROCHER", "yvesrocher.com.tr"],
+    [/nivea/, "NIVEA", "nivea.com.tr"],
+    [/l'oreal|loreal/, "L'ORÉAL", "lorealparis.com.tr"],
+    [/garnier/, "GARNIER", "garnier.com.tr"],
+    [/bioderma/, "BIODERMA", "bioderma.com.tr"],
+    [/la\s*roche/, "LA ROCHE-POSAY", "laroche-posay.com.tr"],
+    [/watsons/, "WATSONS", "watsons.com.tr"],
+    [/gratis/, "GRATİS", "gratis.com"],
+    [/boyner/, "BOYNER", "boyner.com.tr"],
     [/touristica/, "TOURISTICA", "touristica.com.tr"],
     [/amazon/, "AMAZON TÜRKİYE", "amazon.com.tr"]
   ];
+
   for (const [rx, name, domain] of brands) {
     if (rx.test(text)) return { name, domain };
   }
+
+  if (agent && !agent.toLowerCase().includes("manuel") && !agent.toLowerCase().includes("harbi")) {
+    const cleanStore = agent.replace(/İndirim Avcısı|Fırsat Avcısı/gi, "").trim();
+    if (cleanStore.length >= 2) {
+      return { name: cleanStore.toUpperCase(), domain: "harbifirsat.com" };
+    }
+  }
+
+  const firstWord = title.split(/\s+/)[0]?.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ0-9&'-]/g, "") || "";
+  if (firstWord.length >= 3) {
+    return { name: firstWord.toUpperCase(), domain: "harbifirsat.com" };
+  }
+
   return { name: "HARBİ FIRSAT", domain: "harbifirsat.com" };
 }
 
@@ -112,8 +192,8 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
           {(() => {
             const brand = detectBrandInfo(product);
             const logoSrc = brand.domain === "harbifirsat.com"
-              ? "https://harbifirsat.com"
-              : "https://google.com" + brand.domain + "&sz=128";
+              ? "https://" + "https://harbifirsat.com"
+              : "https://" + "https://google.com" + brand.domain + "&sz=128";
             return (
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', backgroundColor: '#FFFFFF', padding: '8px 18px', borderRadius: '14px' }}>
                 <img src={logoSrc} width={34} height={34} style={{ borderRadius: '6px', objectFit: 'contain' }} />

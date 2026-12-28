@@ -30,7 +30,7 @@ async function scanSingleXmlSource(src: any, supabaseAdmin: any, parser: XMLPars
   let addedFromStore = 0;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
+    const timer = setTimeout(() => controller.abort(), 3000);
     const res = await fetch(src.feed_url, { signal: controller.signal, cache: 'no-store' });
     clearTimeout(timer);
     if (!res.ok || !res.body) return 0;
@@ -42,7 +42,7 @@ async function scanSingleXmlSource(src: any, supabaseAdmin: any, parser: XMLPars
       const { done, value } = await reader.read();
       if (done) break;
       chunk += decoder.decode(value, { stream: true });
-      if (chunk.length > 900000) { reader.cancel(); break; }
+      if (chunk.length > 350000) { reader.cancel(); break; }
     }
 
     const lastClose = Math.max(chunk.lastIndexOf('</item>'), chunk.lastIndexOf('</product>'), chunk.lastIndexOf('</urun>'));
@@ -128,7 +128,7 @@ export async function GET(req: Request) {
     const { data: dbSources } = await supabaseAdmin.from('scout_sources').select('*').eq('is_active', true);
     if (dbSources && dbSources.length > 0) {
       const parser = new XMLParser({ ignoreAttributes: false });
-      const randomSix = [...dbSources].sort(() => Math.random() - 0.5).slice(0, 6);
+      const randomSix = [...dbSources].sort(() => Math.random() - 0.5).slice(0, 3);
       const results = await Promise.all(randomSix.map((src) => scanSingleXmlSource(src, supabaseAdmin, parser)));
       totalAdded += results.reduce((sum, n) => sum + n, 0);
     }

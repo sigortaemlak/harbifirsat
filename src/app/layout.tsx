@@ -3,6 +3,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  icons: { icon: "/logo.png", shortcut: "/logo.png", apple: "/logo.png" },
   title: "HarbiFırsat | Türkiye'nin En Sıcak İndirim ve Fırsat Vitrini",
   description: "Stoklu mağaza ürünleri ve pazaryeri fırsatları tek adreste.",
 };

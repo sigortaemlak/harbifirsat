@@ -246,7 +246,7 @@ export default function AdminPage() {
   const handleAutoHunt = async () => {
     setStatus("🕵️ Fırsat Avcısı Ajanı internetteki sıcak indirimleri araştırıyor, metin ve afişlerini hazırlıyor...");
     try {
-      const res = await fetch(`/api/cron/auto-scout?key=${encodeURIComponent(password)}`);
+      const res = await fetch(`/api/cron/auto-scout?secret=${encodeURIComponent(password)}`);
       const data = await res.json();
       if (data.success) {
         setStatus(`✅ Fırsat Avcısı ${data.added} yeni gerçek fırsat buldu ve "ONAY BEKLİYOR" havuzuna ekledi! Aşağıdan onaylayıp sosyal medyada paylaşabilirsiniz.`);
@@ -687,7 +687,7 @@ export default function AdminPage() {
   <button
     onClick={async () => {
       setStatus("🛡️ Fiyat ve stok bekçisi tüm ürünleri denetliyor...");
-      const r = await fetch(`/api/cron/price-guard?secret=${process.env.NEXT_PUBLIC_CRON_SECRET || ""}`);
+      const r = await fetch(`/api/cron/price-guard?secret=${encodeURIComponent(password)}""}`);
       const d = await r.json();
       setStatus(d.message ? `✅ ${d.message}` : "❌ Denetim hatası");
       loadDashboard();

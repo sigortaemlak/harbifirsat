@@ -7,6 +7,7 @@ export const runtime = 'nodejs';
 function detectBrandInfo(product: any): { name: string; domain: string } {
   const text = (String(product?.title || "") + " " + String(product?.found_by_agent || "") + " " + String(product?.image_url || "")).toLowerCase();
   const brands: Array<[RegExp, string, string]> = [
+    [/\barena\b/, "ARENA", "arenasport.com"],
     [/puma/, "PUMA", "puma.com"],
     [/nike|jordan/, "NIKE", "nike.com"],
     [/adidas/, "ADIDAS", "adidas.com"],
@@ -108,9 +109,20 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
               padding: '15px 24px',
             }}
           >
-            <span style={{ display: 'flex', color: '#FFFFFF', fontSize: '26px', fontWeight: 900, letterSpacing: '-0.5px' }}>
-              harbifırsat.com
-            </span>
+          {(() => {
+            const brand = detectBrandInfo(product);
+            const logoSrc = brand.domain === "harbifirsat.com"
+              ? "https://harbifirsat.com"
+              : "https://google.com" + brand.domain + "&sz=128";
+            return (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', backgroundColor: '#FFFFFF', padding: '8px 18px', borderRadius: '14px' }}>
+                <img src={logoSrc} width={34} height={34} style={{ borderRadius: '6px', objectFit: 'contain' }} />
+                <span style={{ display: 'flex', color: '#111827', fontSize: '26px', fontWeight: 900, letterSpacing: '-0.3px' }}>
+                  {brand.name}
+                </span>
+              </div>
+            );
+          })()}
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               {rating > 0 && reviewCount > 0 ? (

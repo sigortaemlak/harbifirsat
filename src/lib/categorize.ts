@@ -9,29 +9,30 @@ export const STORE_CATEGORIES = [
   { id: 'Tatil & Seyahat', label: '🏖️ Tatil & Seyahat' },
 ];
 
-export function detectSmartCategory(title: string, sourceHint = ''): string {
-  const text = `${title} ${sourceHint}`.toLowerCase();
+export function detectSmartCategory(title: string, fallback = 'Ev & Mutfak'): string {
+  const t = title.toLowerCase();
 
-  if (/(touristica|otel|tatil|tur|konaklama|uçak|seyahat|jolly|ets)/i.test(text)) {
+  if (/(kitap|roman|masal|hikaye|öykü|şiir|deneme|lego|oyuncak|puzzle|yapboz|kutu oyunu|hobi|gitar|piyano)/.test(t)) {
+    return 'Kitap & Hobi';
+  }
+  if (/(bebek|çocuk|emzik|biberon|bebek arabası|puset|mama|bez|çocuk tişört|kız bebek|erkek bebek)/.test(t)) {
+    return 'Anne & Bebek';
+  }
+  if (/(otel|tur |turu|uçak|bilet|tatil|seyahat|valiz|bavul|kamp|çadır|uyku tulumu|deniz şortu|bikini|mayo|kayak)/.test(t)) {
     return 'Tatil & Seyahat';
   }
-  if (/(ayakkabı|bot|çizme|sneaker|mont|ceket|tişört|pantolon|kazak|sweatshirt|elbise|gömlek|çanta|columbia|flo|hatemoğlu|dagi|colin|gap|koton|defacto|boyner)/i.test(text)) {
+  if (/(parfüm|krem|serum|şampuan|makyaj|ruj|rimel|fondöten|vitamin|omega|kapsül|tablet|takviye|kantaron|yağı|deterjan|bakım|sabun|losyon|güneş kremi)/.test(t)) {
+    return 'Kozmetik & Bakım';
+  }
+  if (/(iphone|samsung|xiaomi|telefon|kulaklık|earpods|airpods|bilgisayar|laptop|tablet|televizyon|tv|monitör|klavye|mouse|şarj|kablo|ekran koruyucu|kamera|akıllı saat|bluetooth|hoparlör|pil |alkalin|ledvance|ampul|aydınlatma)/.test(t)) {
+    return 'Elektronik';
+  }
+  if (/(ayakkabı|sneaker|bot|çizme|sandalet|terlik|tişört|t-shirt|gömlek|pantolon|jean|ceket|mont|kaban|yelek|kazak|triko|eşofman|tayt|şort|elbise|etek|iç giyim|boxer|tanga|sütyen|büstiyer|korse|çanta|cüzdan|kartlık|kemer|kol saati|saat |gözlük|bileklik|takı|polar|sweatshirt)/.test(t)) {
     return 'Ayakkabı & Moda';
   }
-  if (/(bebek|ebebek|çocuk|emzik|biberon|bez|oyuncak|puset|mama)/i.test(text)) {
-    return 'Anne, Bebek & Oyuncak';
-  }
-  if (/(kitap|roman|d&r|defter|kalem|kırtasiye|oyun|puzzle|plak)/i.test(text)) {
-    return 'Kitap, Hobi & Yaşam';
-  }
-  if (/(parfüm|krem|şampuan|serum|makyaj|ruj|epilasyon|tıraş|diş|bakım|watsons|gratis|lumea)/i.test(text)) {
-    return 'Kozmetik & Kişisel Bakım';
-  }
-  if (/(airfryer|süpürge|kahve|tencere|tava|termos|stanley|bardak|mutfak|nevresim|yastık|blender|ütü|dyson|philips|karaca)/i.test(text)) {
+  if (/(tencere|tava|tabak|yemek takımı|kahve|fincan|bardak|termos|stanley|tost makinesi|espresso|airfryer|süpürge|ütü|blender|mikser|çarşaf|nevresim|yastık|perde|güneşlik|halı|kutu|makas|kepçe|mutfak|banyo|dekorasyon)/.test(t)) {
     return 'Ev & Mutfak';
   }
-  if (/(kulaklık|telefon|bilgisayar|laptop|tablet|akıllı saat|televizyon|tv|şarj|kablo|hoparlör|jbl|apple|samsung|xiaomi|anker|kamera|monitör)/i.test(text)) {
-    return 'Elektronik & Teknoloji';
-  }
-  return 'Ev & Mutfak';
+
+  return fallback || 'Ev & Mutfak';
 }

@@ -81,7 +81,7 @@ async function scanSingleXmlSource(src: any, supabaseAdmin: any, parser: XMLPars
 
       if (!title || !link || !image) continue;
 
-      const { data: exists } = await supabaseAdmin.from('products').select('id').eq('affiliate_url', link).maybeSingle();
+      const { data: exists } = await supabaseAdmin.from("products").select("id").or(`affiliate_url.eq.${link},title.ilike.${title.slice(0, 80).replace(/,/g, "")}`).maybeSingle();
       if (exists) continue;
 
       const { error } = await supabaseAdmin.from('products').insert([{

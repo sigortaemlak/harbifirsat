@@ -105,7 +105,14 @@ async function scanSingleXmlSource(src: any, supabaseAdmin: any, parser: XMLPars
   return addedFromStore;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const authHeader = req.headers.get("authorization");
+  const secretParam = url.searchParams.get("secret");
+  const expected = process.env.CRON_SECRET;
+  if (expected && authHeader !== `Bearer ${expected}` && secretParam !== expected) {
+    return NextResponse.json({ error: "Yetkisiz erişim!" }, { status: 401 });
+  }
   try {
     const supabaseAdmin = getAdminSupabase();
     const { data: settings } = await supabaseAdmin

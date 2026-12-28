@@ -687,7 +687,7 @@ export default function AdminPage() {
   <button
     onClick={async () => {
       setStatus("🛡️ Fiyat ve stok bekçisi tüm ürünleri denetliyor...");
-      const r = await fetch("/api/cron/price-guard");
+      const r = await fetch(`/api/cron/price-guard?secret=${process.env.NEXT_PUBLIC_CRON_SECRET || ""}`);
       const d = await r.json();
       setStatus(d.message ? `✅ ${d.message}` : "❌ Denetim hatası");
       loadDashboard();

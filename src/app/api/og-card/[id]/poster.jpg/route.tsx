@@ -153,6 +153,23 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
       } catch {}
     }
 
+    const brand = detectBrandInfo(product);
+    const rawLogoUrl = brand.domain === 'harbifirsat.com'
+      ? 'https://' + 'www.harbifirsat.com' + '/logo.png'
+      : 'https://' + 'www.google.com' + '/s2/favicons?domain=' + brand.domain + '&sz=128';
+    let safeLogoSrc = '';
+    try {
+      const logoRes = await fetch(rawLogoUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+      if (logoRes.ok) {
+        const lct = (logoRes.headers.get('content-type') || 'image/png').toLowerCase();
+        if (lct.includes('png') || lct.includes('jpeg') || lct.includes('jpg') || lct.includes('icon') || lct.includes('webp')) {
+          const lbuf = await logoRes.arrayBuffer();
+          const mime = lct.includes('jpeg') || lct.includes('jpg') ? 'image/jpeg' : 'image/png';
+          safeLogoSrc = `data:${mime};base64,${Buffer.from(lbuf).toString('base64')}`;
+        }
+      }
+    } catch {}
+
     const price = Number(product.price || 0);
     const oldPrice = Number(product.original_price || 0);
     const hasDiscount = oldPrice > price;
@@ -189,20 +206,18 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
               padding: '15px 24px',
             }}
           >
-          {(() => {
-            const brand = detectBrandInfo(product);
-            const logoSrc = brand.domain === "harbifirsat.com"
-              ? "https://" + "https://harbifirsat.com"
-              : "https://" + "https://google.com" + brand.domain + "&sz=128";
-            return (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', backgroundColor: '#FFFFFF', padding: '8px 18px', borderRadius: '14px' }}>
-                <img src={logoSrc} width={34} height={34} style={{ borderRadius: '6px', objectFit: 'contain' }} />
-                <span style={{ display: 'flex', color: '#111827', fontSize: '26px', fontWeight: 900, letterSpacing: '-0.3px' }}>
-                  {brand.name}
-                </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', backgroundColor: '#FFFFFF', padding: '8px 18px', borderRadius: '14px' }}>
+            {safeLogoSrc ? (
+              <img src={safeLogoSrc} width={36} height={36} style={{ borderRadius: '8px', objectFit: 'contain' }} />
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#DC2626', color: '#FFFFFF', fontSize: '20px', fontWeight: 900 }}>
+                {brand.name.slice(0, 1)}
               </div>
-            );
-          })()}
+            )}
+            <span style={{ display: 'flex', color: '#111827', fontSize: '26px', fontWeight: 900, letterSpacing: '-0.3px' }}>
+              {brand.name}
+            </span>
+          </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               {rating > 0 && reviewCount > 0 ? (

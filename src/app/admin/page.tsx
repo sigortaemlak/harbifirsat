@@ -687,9 +687,9 @@ export default function AdminPage() {
   <button
     onClick={async () => {
       setStatus("🛡️ Fiyat ve stok bekçisi tüm ürünleri denetliyor...");
-      const r = await fetch(`/api/cron/price-guard?secret=${encodeURIComponent(password)}""}`);
+                  const r = await fetch(`/api/cron/price-guard?secret=${encodeURIComponent(password)}`);
       const d = await r.json();
-      setStatus(d.message ? `✅ ${d.message}` : "❌ Denetim hatası");
+      setStatus(d.message ? `✅ ${d.message}` : d.error ? `❌ ${d.error}` : "❌ Denetim hatası");
       loadDashboard();
     }}
     className="ml-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xs"

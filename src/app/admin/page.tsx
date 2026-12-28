@@ -67,17 +67,19 @@ export default function AdminPage() {
   };
 
   const handlePublishSocial = async (productId: string) => {
-    setStatus("📢 Sosyal Medya Ajanı afişi ve metni tüm kanallara gönderiyor...");
-    const res = await fetch("/api/agents/publish-social", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId, password }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      setStatus(`✅ Paylaşım tamamlandı! Gönderilen kanallar: ${data.channels.join(', ')}`);
+    try {
+      setStatus("📢 Sosyal Medya Ajanı afişi ve metni tüm kanallara gönderiyor...");
+      const res = await fetch("/api/agents/publish-social", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId, password }),
+      });
+      const data = await res.json();
+      setStatus(data.success ? `✅ ${data.message || "Tüm sosyal medya kanallarında paylaşıldı!"}` : `❌ Hata: ${data.error}`);
       loadDashboard();
-    } else setStatus(`❌ Hata: ${data.error}`);
+    } catch (err: any) {
+      setStatus(`❌ Bağlantı Hatası: ${err.message}`);
+    }
   };
 
   

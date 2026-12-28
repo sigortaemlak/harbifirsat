@@ -54,6 +54,16 @@ export async function POST(req: Request) {
       if (error) throw error;
       return NextResponse.json({ success: true });
     }
+    if (body.action === "APPROVE_BULK") {
+      const ids = Array.isArray(body.ids) ? body.ids : [];
+      if (ids.length === 0) return NextResponse.json({ error: "Ürün seçilmedi." }, { status: 400 });
+      const { error } = await supabaseAdmin
+        .from("products")
+        .update({ approval_status: "APPROVED", is_active: true })
+        .in("id", ids);
+      if (error) throw error;
+      return NextResponse.json({ success: true, approved: ids.length });
+    }
 
     if (body.action === 'ADD_FEED') {
       const { error } = await supabaseAdmin.from('xml_feeds').upsert([{

@@ -448,8 +448,7 @@ export default function AdminPage() {
               >
                 Onay Bekleyenleri Seç
               </button>
-              {selectedIds.length > 0 && (
-                <button
+              {selectedIds.length > 0 && (<><button
                   type="button"
                   onClick={async () => {
                     if (!confirm(`${selectedIds.length} ürünü silmek istediğinize emin misiniz?`)) return;
@@ -471,7 +470,26 @@ export default function AdminPage() {
                 >
                   🗑️ Seçilenleri Sil ({selectedIds.length})
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setStatus(`⏳ ${selectedIds.length} ürün toplu onaylanıyor...`);
+                    const res = await fetch("/api/admin/products", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "APPROVE_BULK", ids: selectedIds, password }),
+                    });
+                    if (res.ok) {
+                      setStatus(`✅ Seçilen ${selectedIds.length} ürün onaylandı ve vitrine eklendi!`);
+                      setSelectedIds([]);
+                      loadDashboard();
+                    } else {
+                      setStatus("❌ Toplu onaylama sırasında hata oluştu.");
+                    }
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-xl text-xs font-black"
+                >
+                  ✅ Seçilenleri Onayla ({selectedIds.length})</button></>)}
             </div>
           </div>
           {products.map((p) => (

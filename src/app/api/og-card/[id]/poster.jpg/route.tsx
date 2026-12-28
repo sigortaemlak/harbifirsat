@@ -3,6 +3,51 @@ import { createClient } from '@supabase/supabase-js';
 
 export const runtime = 'nodejs';
 
+
+function detectBrandInfo(product: any): { name: string; domain: string } {
+  const text = (String(product?.title || "") + " " + String(product?.found_by_agent || "") + " " + String(product?.image_url || "")).toLowerCase();
+  const brands: Array<[RegExp, string, string]> = [
+    [/puma/, "PUMA", "puma.com"],
+    [/nike|jordan/, "NIKE", "nike.com"],
+    [/adidas/, "ADIDAS", "adidas.com"],
+    [/timberland/, "TIMBERLAND", "timberland.com"],
+    [/levi'?s/, "LEVI'S", "levi.com"],
+    [/columbia/, "COLUMBIA", "columbia.com"],
+    [/slazenger/, "SLAZENGER", "slazenger.com"],
+    [/reebok/, "REEBOK", "reebok.com"],
+    [/salomon/, "SALOMON", "salomon.com"],
+    [/koton/, "KOTON", "koton.com"],
+    [/colin'?s/, "COLIN'S", "colins.com.tr"],
+    [/hatemo[gğ]lu/, "HATEMOĞLU", "hatemoglu.com"],
+    [/uss*polo|uspa/, "U.S. POLO ASSN.", "uspoloassn.com.tr"],
+    [/dagi/, "DAGİ", "dagi.com.tr"],
+    [/casio/, "CASIO", "casio.com"],
+    [/beverlys*hills/, "BEVERLY HILLS POLO", "saatvesaat.com.tr"],
+    [/saats*&s*saat|saatvesaat/, "SAAT & SAAT", "saatvesaat.com.tr"],
+    [/k[uü]tahyas*porselen/, "KÜTAHYA PORSELEN", "kutahyaporselen.com"],
+    [/stanley/, "STANLEY", "stanley1913.com"],
+    [/philips/, "PHILIPS", "philips.com.tr"],
+    [/apple|iphone|airpods|earpods/, "APPLE", "apple.com"],
+    [/samsung/, "SAMSUNG", "samsung.com"],
+    [/xiaomi/, "XIAOMI", "mi.com"],
+    [/duracell/, "DURACELL", "duracell.com"],
+    [/ledvance/, "LEDVANCE", "ledvance.com"],
+    [/ko[cç]ta[sş]/, "KOÇTAŞ", "koctas.com.tr"],
+    [/ebebek|e-bebek/, "EBEBEK", "ebebek.com"],
+    [/flo|kinetix|polaris/, "FLO", "flo.com.tr"],
+    [/ayakkab[ıi]s*d[uü]nyas[ıi]|twigy/, "AYAKKABI DÜNYASI", "ayakkabidunyasi.com.tr"],
+    [/d&r|dr.com.tr|lego/, "D&R", "dr.com.tr"],
+    [/solgar|doppelherz|vitaminler|supplementler/, "SUPPLEMENTLER", "supplementler.com"],
+    [/ta[cç]|linens/, "TAÇ & LINENS", "tac.com.tr"],
+    [/touristica/, "TOURISTICA", "touristica.com.tr"],
+    [/amazon/, "AMAZON TÜRKİYE", "amazon.com.tr"]
+  ];
+  for (const [rx, name, domain] of brands) {
+    if (rx.test(text)) return { name, domain };
+  }
+  return { name: "HARBİ FIRSAT", domain: "harbifirsat.com" };
+}
+
 export async function GET(req: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;

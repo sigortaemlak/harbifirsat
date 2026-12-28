@@ -43,7 +43,13 @@ export async function GET() {
         }).catch(() => null);
 
         if (!res) continue;
-        if (res.status === 404 || res.status === 410) {
+        const finalUrl = (res.url || "").toLowerCase();
+        if (
+          res.status === 404 ||
+          res.status === 410 ||
+          finalUrl.includes("reklamaction.com") ||
+          finalUrl.includes("reklamstore.com")
+        ) {
           await supabaseAdmin.from('products').update({ is_active: false }).eq('id', p.id);
           deactivated++;
           continue;
@@ -57,7 +63,11 @@ export async function GET() {
           lowerHtml.includes('bu ürün tükendi') ||
           lowerHtml.includes('stokta yok') ||
           lowerHtml.includes('currently unavailable') ||
-          lowerHtml.includes('satışa kapalı')
+          lowerHtml.includes('satışa kapalı') ||
+          lowerHtml.includes('kampanya aktif değil') ||
+          lowerHtml.includes('kampanya sona erdi') ||
+          lowerHtml.includes('offer is not active') ||
+          lowerHtml.includes('sayfa bulunamadı')
         ) {
           await supabaseAdmin.from('products').update({ is_active: false }).eq('id', p.id);
           deactivated++;

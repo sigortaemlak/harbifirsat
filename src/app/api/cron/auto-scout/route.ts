@@ -30,7 +30,7 @@ async function scanSingleXmlSource(src: any, supabaseAdmin: any, parser: XMLPars
   let addedFromStore = 0;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
+    const timer = setTimeout(() => controller.abort(), 2500);
     const res = await fetch(src.feed_url, { signal: controller.signal, cache: 'no-store' });
     clearTimeout(timer);
     if (!res.ok || !res.body) return 0;
@@ -128,14 +128,14 @@ export async function GET(req: Request) {
     const { data: dbSources } = await supabaseAdmin.from('scout_sources').select('*').eq('is_active', true);
     if (dbSources && dbSources.length > 0) {
       const parser = new XMLParser({ ignoreAttributes: false });
-      const randomSix = [...dbSources].sort(() => Math.random() - 0.5).slice(0, 3);
+      const randomSix = [...dbSources].sort(() => Math.random() - 0.5).slice(0, 4);
       const results = await Promise.all(randomSix.map((src) => scanSingleXmlSource(src, supabaseAdmin, parser)));
       totalAdded += results.reduce((sum, n) => sum + n, 0);
     }
 
     // 2. Amazon Türkiye Çok Satanlar (Gerçek üstü çizili indirimli 3 ürün)
     const scraperKey = process.env.SCRAPER_API_KEY;
-    if (scraperKey) {
+    if (scraperKey && totalAdded === 0) {
       const amzHost = ['www', 'amazon', 'com', 'tr'].join('.');
       const categoryUrls = [
         { url: `https://${amzHost}/gp/bestsellers/electronics`, cat: 'Elektronik' },

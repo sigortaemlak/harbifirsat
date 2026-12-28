@@ -35,7 +35,7 @@ export default function AdminPage() {
       setStatus('❌ Hatalı şifre!');
       return;
     }
-    const data = await res.json();
+    const rawTxt = await res.text(); let data: any = {}; try { data = JSON.parse(rawTxt); } catch { throw new Error("Sunucu zaman aşımına uğradı, lütfen tekrar deneyin."); }
     setProducts(data.products);
     setFeeds(data.feeds);
     setOrders(data.orders);

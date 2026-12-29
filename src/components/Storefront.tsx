@@ -2,10 +2,11 @@
 
 import React, { useMemo, useState } from 'react';
 import { ExternalLink, Search, X, SlidersHorizontal, ArrowRight, Send, ShieldCheck, Star, Flame, Zap, Sparkles, Award } from 'lucide-react';
-import { STORE_CATEGORIES, FEATURED_BRANDS, normalizeCategory } from '@/lib/categorize';
+import { STORE_CATEGORIES, FEATURED_BRANDS, AUDIENCE_FILTERS, detectAudience, normalizeCategory } from '@/lib/categorize';
 
 export default function Storefront({ initialProducts }: { initialProducts: any[] }) {
   const [selectedCat, setSelectedCat] = useState<string>('ALL');
+  const [selectedAudience, setSelectedAudience] = useState<string>('ALL');
   const [quickFilter, setQuickFilter] = useState<'ALL' | 'FLASH' | 'TOP_RATED'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'NEWEST' | 'DISCOUNT' | 'RATING' | 'PRICE_ASC' | 'PRICE_DESC'>('NEWEST');
@@ -41,6 +42,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
   const filteredProducts = useMemo(() => {
     let list = [...normalizedProducts];
     if (selectedCat !== 'ALL') list = list.filter((p) => p.normCat === selectedCat);
+    if (selectedAudience !== 'ALL') list = list.filter((p) => detectAudience(p.title || '') === selectedAudience);
     if (quickFilter === 'FLASH') list = list.filter((p) => Number(p.original_price) > Number(p.price));
     if (quickFilter === 'TOP_RATED') list = list.filter((p) => Number(p.rating || 4.8) >= 4.5);
     if (searchQuery.trim()) {
@@ -59,7 +61,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
       return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
     });
     return list;
-  }, [normalizedProducts, selectedCat, quickFilter, searchQuery, sortBy]);
+  }, [normalizedProducts, selectedCat, selectedAudience, quickFilter, searchQuery, sortBy]);
 
   const renderCard = (item: any, isFlash = false) => {
     const hasDiscount = Number(item.original_price || 0) > Number(item.price || 0);
@@ -152,6 +154,22 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
               );
             })}
           </div>
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mr-1 shrink-0">Hedef Kitle:</span>
+          {AUDIENCE_FILTERS.map((aud) => (
+            <button
+              key={aud.id}
+              onClick={() => setSelectedAudience(aud.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+                selectedAudience === aud.id
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'bg-white text-slate-600 border border-slate-200 hover:border-red-300'
+              }`}
+            >
+              {aud.label}
+            </button>
+          ))}
+        </div>
         </div>
       </header>
 

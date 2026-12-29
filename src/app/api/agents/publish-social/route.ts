@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     const productUrl = `${publicSite}/urun/${product.id}`;
     const dynamicPosterUrl = `${publicSite}/api/og-card/${product.id}/poster.jpg?v=${Date.now()}`;
 
-    let finalImageUrl = product.image_url;
+    let finalImageUrl = dynamicPosterUrl;
     let posterBuffer: ArrayBuffer | null = null;
     try {
       const ogRes = await fetch(dynamicPosterUrl);
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
           const formData = new FormData();
           formData.append('chat_id', settings.telegram_chat_id.trim());
           formData.append('photo', imgBlob, 'firsat.png');
-          formData.append('caption', `${captionText}\n\n🛒 Hemen İncele: ${productUrl}`);
+          formData.append('caption', captionText.includes(productUrl) ? captionText.trim() : `${captionText.trim()}\n\n🛒 Hemen İncele: ${productUrl}`);
 
           const tgRes = await fetch(`https://${tgHost}/bot${settings.telegram_bot_token.trim()}/sendPhoto`, {
             method: 'POST',
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
 
     if (settings?.webhook_url) {
       try {
-        const fullCaption = `${captionText.trim()}\n\n🛒 Hemen İncele: ${productUrl}`;
+        const fullCaption = captionText.includes(productUrl) ? captionText.trim() : `${captionText.trim()}\n\n🛒 Hemen İncele: ${productUrl}`;
         const whRes = await fetch(settings.webhook_url.trim(), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

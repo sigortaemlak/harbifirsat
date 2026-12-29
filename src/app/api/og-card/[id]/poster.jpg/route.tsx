@@ -353,7 +353,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
           </div>
         </div>
       ),
-      { width: 1080, height: 1080, headers: { 'Cache-Control': 'no-store, max-age=0' } }
+      { width: 1080, height: 1080, headers: { 'Cache-Control': 'public, max-age=3600' } }
     );
   } catch (err: any) {
     return new Response(`Afiş hatası: ${err.message}`, { status: 500 });

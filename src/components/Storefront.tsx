@@ -185,7 +185,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
               const active = searchQuery.toLowerCase() === b.key;
               return (
                 <button key={b.name} onClick={() => setSearchQuery(active ? "" : b.key)} className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold ${active ? "border-red-600 bg-red-50 text-red-600" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
-                  <img src={`https://google.com{b.domain}&sz=64`} alt={b.name} className="w-4 h-4 object-contain" />
+                  <img src={"https://" + "https://duckduckgo.com" + b.domain + ".ico"} alt={b.name} className="w-4 h-4 object-contain" />
                   <span>{b.name}</span>
                 </button>
               );

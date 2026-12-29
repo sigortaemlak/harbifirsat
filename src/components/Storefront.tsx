@@ -7,6 +7,23 @@ import { STORE_CATEGORIES, FEATURED_BRANDS, AUDIENCE_FILTERS, detectAudience, no
 export default function Storefront({ initialProducts }: { initialProducts: any[] }) {
   const [selectedCat, setSelectedCat] = useState<string>('ALL');
   const [selectedAudience, setSelectedAudience] = useState<string>('ALL');
+  const [votedIds, setVotedIds] = useState<Record<string, boolean>>({});
+  const [bonusVotes, setBonusVotes] = useState<Record<string, number>>({});
+
+  const handleVote = async (e: React.MouseEvent, id: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (votedIds[id]) return;
+    setVotedIds((prev) => ({ ...prev, [id]: true }));
+    setBonusVotes((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
+    try {
+      await fetch('/api/products/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: id }),
+      });
+    } catch {}
+  };
   const [quickFilter, setQuickFilter] = useState<'ALL' | 'FLASH' | 'TOP_RATED'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'NEWEST' | 'DISCOUNT' | 'RATING' | 'PRICE_ASC' | 'PRICE_DESC'>('NEWEST');
@@ -95,9 +112,29 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
             <a href={`/urun/${item.id}`} className="block">
               <h3 className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 min-h-[38px] group-hover:text-red-600">{item.title}</h3>
             </a>
-            <div className="pt-1 flex items-baseline gap-2">
-              <span className="text-lg sm:text-xl font-black text-red-600">{Number(item.price).toLocaleString('tr-TR')} TL</span>
-              {hasDiscount && <span className="text-xs text-slate-400 line-through">{Number(item.original_price).toLocaleString('tr-TR')} TL</span>}
+            {discountPct >= 15 && (
+              <div className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold px-2 py-0.5 rounded-md">
+                <span>📉 Son 30 Günün En Düşük Fiyatı</span>
+              </div>
+            )}
+            <div className="pt-1 flex items-center justify-between gap-2">
+              <div className="flex items-baseline gap-2">
+                <span className="text-lg sm:text-xl font-black text-red-600">{Number(item.price).toLocaleString('tr-TR')} TL</span>
+                {hasDiscount && <span className="text-xs text-slate-400 line-through">{Number(item.original_price).toLocaleString('tr-TR')} TL</span>}
+              </div>
+              <button
+                type="button"
+                onClick={(e) => handleVote(e, String(item.id))}
+                title="Harbi Fırsat Oyla"
+                className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-black border transition-all ${
+                  votedIds[String(item.id)]
+                    ? 'bg-orange-500 text-white border-orange-500'
+                    : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200'
+                }`}
+              >
+                <span>🔥</span>
+                <span>{Number(item.review_count || 0) + (bonusVotes[String(item.id)] || 0) + 1}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -222,6 +259,24 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
             </div>
           </section>
         )}
+
+        <section className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border border-slate-800 shadow-sm">
+          <div className="space-y-1 text-center sm:text-left">
+            <div className="inline-flex items-center gap-1.5 bg-red-600/20 text-red-400 border border-red-500/30 text-[11px] font-black px-2.5 py-0.5 rounded-full">
+              <span>⚡ ANLIK FLAŞ İNDİRİM BİLDİRİMİ</span>
+            </div>
+            <h3 className="text-sm sm:text-base font-black">Stoklar Tükenmeden Cebine Bildirim Gelsin!</h3>
+            <p className="text-xs text-slate-300">Hatalı fiyat ve %50+ indirimleri kaçırmamak için ücretsiz kanallarımıza katıl.</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
+            <a href="https://t.me" target="_blank" rel="noopener noreferrer" className="bg-sky-500 hover:bg-sky-600 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
+              <span>✈️ Telegram Kanalına Katıl</span>
+            </a>
+            <a href="https://whatsapp.com" target="_blank" rel="noopener noreferrer" className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
+              <span>💬 WhatsApp Kanalına Katıl</span>
+            </a>
+          </div>
+        </section>
 
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80">

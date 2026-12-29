@@ -19,6 +19,7 @@ export default function RootLayout({
   return (
     <html lang="tr">
       <head>
+        <link rel="stylesheet" href="/tailwind.css" />
         <meta name="mitgo-verification" content="6e7b609c-4077-4ace-9553-5e7d8347fde9" />
       </head>
       <body className="antialiased bg-slate-50 text-slate-900">

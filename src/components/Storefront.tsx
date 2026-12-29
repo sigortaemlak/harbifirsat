@@ -150,7 +150,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
       <div className="bg-gradient-to-r from-red-700 via-red-600 to-orange-600 text-white text-xs py-2 px-4 text-center font-bold flex flex-wrap items-center justify-center gap-2">
         <span>✨ Gerçek İndirimin Adresi • Bizi Takip Edin:</span>
         <div className="flex flex-wrap items-center justify-center gap-1.5">
-          <a href="https://t.me" target="_blank" rel="noopener noreferrer" className="bg-white text-red-600 hover:bg-slate-100 font-black px-2.5 py-0.5 rounded-full text-[11px]">Telegram</a>
+          <a href="https://t.me/harbifirsatTR" target="_blank" rel="noopener noreferrer" className="bg-white text-red-600 hover:bg-slate-100 font-black px-2.5 py-0.5 rounded-full text-[11px]">Telegram</a>
           <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="bg-white/20 hover:bg-white/30 text-white font-bold px-2.5 py-0.5 rounded-full text-[11px]">Instagram</a>
           <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="bg-white/20 hover:bg-white/30 text-white font-bold px-2.5 py-0.5 rounded-full text-[11px]">Facebook</a>
           <a href="https://x.com" target="_blank" rel="noopener noreferrer" className="bg-white/20 hover:bg-white/30 text-white font-bold px-2.5 py-0.5 rounded-full text-[11px]">X (Twitter)</a>
@@ -173,7 +173,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
               {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"><X className="w-4 h-4" /></button>}
             </div>
           </div>
-          <a href="https://t.me" target="_blank" rel="noopener noreferrer" className="hidden sm:flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold">
+          <a href="https://t.me/harbifirsatTR" target="_blank" rel="noopener noreferrer" className="hidden sm:flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold">
             <Send className="w-3.5 h-3.5 text-sky-400" /> Anlık Fırsat Bildirimi
           </a>
         </div>
@@ -224,7 +224,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
             <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></div>
             <div><p className="text-xs font-black">Yüksek Puanlılar</p><p className="text-[10px] text-slate-500">4.5+ Yıldızlı ürünler</p></div>
           </button>
-          <a href="https://t.me" target="_blank" rel="noopener noreferrer" className="bg-gradient-to-r from-red-600 to-orange-500 text-white rounded-2xl p-3 flex items-center gap-3">
+          <a href="https://t.me/harbifirsatTR" target="_blank" rel="noopener noreferrer" className="bg-gradient-to-r from-red-600 to-orange-500 text-white rounded-2xl p-3 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0"><Zap className="w-5 h-5" /></div>
             <div><p className="text-xs font-black">Canlı Fırsat Kanalı</p><p className="text-[10px] text-red-100">Anında bildirim al →</p></div>
           </a>
@@ -269,10 +269,10 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
             <p className="text-xs text-slate-300">Hatalı fiyat ve %50+ indirimleri kaçırmamak için ücretsiz kanallarımıza katıl.</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
-            <a href="https://t.me" target="_blank" rel="noopener noreferrer" className="bg-sky-500 hover:bg-sky-600 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
+            <a href="https://t.me/harbifirsatTR" target="_blank" rel="noopener noreferrer" className="bg-sky-500 hover:bg-sky-600 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
               <span>✈️ Telegram Kanalına Katıl</span>
             </a>
-            <a href="https://whatsapp.com" target="_blank" rel="noopener noreferrer" className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
+            <a href="https://wa.me/905523111113?text=Merhaba%2C%20HarbiFirsat%20anlik%20indirim%20kanalina%20katilmak%20istiyorum." target="_blank" rel="noopener noreferrer" className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
               <span>💬 WhatsApp Kanalına Katıl</span>
             </a>
           </div>
@@ -311,6 +311,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
           </div>
           <div className="flex items-center gap-1.5 text-emerald-700 font-bold"><ShieldCheck className="w-4 h-4" /> Resmi Mağaza &amp; Güvenli Yönlendirme Platformu</div>
           <div className="flex flex-wrap gap-4 font-semibold">
+            <a href="/rehber" className="hover:text-red-600">Alışveriş Rehberi</a>
             <a href="/hakkimizda" className="hover:text-red-600">Hakkımızda</a>
             <a href="/sozlesmeler" className="hover:text-red-600">Kullanım Koşulları</a>
             <a href="/sozlesmeler#kvkk" className="hover:text-red-600">Gizlilik ve KVKK</a>

@@ -177,36 +177,6 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
         
         <section className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-800">🏷️ Öne Çıkan Markalar (Tek Tıkla Filtrele)</span>
-            {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="text-[11px] font-bold text-red-600 hover:underline">
-                Filtreyi Temizle ✕
-              </button>
-            )}
-          </div>
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-            {FEATURED_BRANDS.map((b) => {
-              const isSelected = searchQuery.toLowerCase() === b.key.toLowerCase();
-              return (
-                <button
-                  key={b.name}
-                  onClick={() => setSearchQuery(isSelected ? '' : b.key)}
-                  className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${isSelected ? "border-red-600 bg-red-50 text-red-600" : "border-slate-200 bg-slate-50 hover:border-slate-300 text-slate-700"}`}
-                >
-                  <img
-                    src={`https://google.com{b.domain}&sz=64`}
-                    alt={b.name}
-                    className="w-4 h-4 rounded-xs object-contain"
-                  />
-                  <span>{b.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-                <section className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between">
             <span className="text-xs font-black text-slate-800">🏷️ Öne Çıkan Markalar</span>
             {searchQuery && <button onClick={() => setSearchQuery("")} className="text-[11px] font-bold text-red-600">Filtreyi Temizle ✕</button>}
           </div>

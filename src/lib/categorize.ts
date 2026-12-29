@@ -36,3 +36,7 @@ export function detectSmartCategory(title: string, fallback = 'Ev & Mutfak'): st
   if (/(tencere|tava|tabak|yemek takımı|kahvaltı takımı|çatal bıçak|kahve|fincan|bardak|kupa|termos|stanley|tost makinesi|espresso|airfryer|çarşaf|nevresim|yastık|alez|güneşlik|kutu|hurç|masa örtüsü|raf örtüsü|kesme tahtası|makas|kepçe|ayna|baza|kase)/.test(t)) return 'Ev & Mutfak';
   return fallback || 'Ev & Mutfak';
 }
+
+export function normalizeCategory(raw: string, title = ''): string {
+  return detectSmartCategory(title, raw || 'Ev & Mutfak');
+}

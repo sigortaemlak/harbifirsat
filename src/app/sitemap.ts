@@ -1,3 +1,4 @@
+import { GUIDES } from '@/lib/guides';
 import { MetadataRoute } from 'next';
 import { getAdminSupabase } from '@/lib/supabase';
 
@@ -29,7 +30,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }));
 
-    return [...staticPages, ...productUrls];
+    const guideUrls: MetadataRoute.Sitemap = GUIDES.map((g) => ({
+      url: `${baseUrl}/rehber/${g.slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'daily',
+      priority: 0.85,
+    }));
+    return [...staticPages, ...guideUrls, ...productUrls];
   } catch {
     return staticPages;
   }

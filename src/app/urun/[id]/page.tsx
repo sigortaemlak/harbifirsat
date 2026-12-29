@@ -18,6 +18,17 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
   if (!product) notFound();
 
+  const { data: similarRaw } = await client
+    .from('products')
+    .select('id, title, price, original_price, image_url, category')
+    .eq('is_active', true)
+    .eq('approval_status', 'APPROVED')
+    .eq('category', product.category || 'Giyim')
+    .neq('id', product.id)
+    .order('created_at', { ascending: false })
+    .limit(4);
+  const similarProducts = similarRaw || [];
+
   const price = Number(product.price || 0);
   const oldPrice = Number(product.original_price || 0);
   const hasDiscount = oldPrice > price;
@@ -247,6 +258,34 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             </p>
           )}
         </section>
+        {similarProducts.length > 0 && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-black text-slate-900">🔥 Bu Kategorideki Benzer Fırsatlar</h2>
+              <a href="/" className="text-xs font-bold text-red-600 hover:underline">Tümünü Gör →</a>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+              {similarProducts.map((sp: any) => {
+                const spOld = Number(sp.original_price || 0);
+                const spPrice = Number(sp.price || 0);
+                const spDisc = spOld > spPrice ? Math.round(((spOld - spPrice) / spOld) * 100) : 0;
+                return (
+                  <a key={sp.id} href={`/urun/${sp.id}`} className="bg-white rounded-2xl border border-slate-200 p-3 flex flex-col justify-between hover:border-red-400 transition-all space-y-2">
+                    <div className="relative h-32 flex items-center justify-center">
+                      {spDisc > 0 && <span className="absolute top-0 left-0 bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md">%{spDisc}</span>}
+                      <img src={sp.image_url || '/logo.png'} alt={sp.title} className="max-h-28 w-auto object-contain" />
+                    </div>
+                    <h3 className="text-xs font-bold text-slate-900 line-clamp-2">{sp.title}</h3>
+                    <div className="flex items-baseline gap-1.5 pt-1">
+                      <span className="text-sm font-black text-red-600">{spPrice.toLocaleString('tr-TR')} TL</span>
+                      {spOld > spPrice && <span className="text-[10px] text-slate-400 line-through">{spOld.toLocaleString('tr-TR')} TL</span>}
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );

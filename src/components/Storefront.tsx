@@ -272,7 +272,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
             <a href="https://t.me/harbifirsatTR" target="_blank" rel="noopener noreferrer" className="bg-sky-500 hover:bg-sky-600 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
               <span>✈️ Telegram Kanalına Katıl</span>
             </a>
-            <a href="https://wa.me/905523111113?text=Merhaba%2C%20HarbiFirsat%20anlik%20indirim%20kanalina%20katilmak%20istiyorum." target="_blank" rel="noopener noreferrer" className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
+            <a href="https://https://whatsapp.com" target="_blank" rel="noopener noreferrer" className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
               <span>💬 WhatsApp Kanalına Katıl</span>
             </a>
           </div>

@@ -21,7 +21,7 @@ export async function GET(req: Request) {
   const token = settings.telegram_bot_token.trim();
   const chatId = settings.telegram_chat_id.trim();
   const tgHost = ['api', 'telegram', 'org'].join('.');
-  const siteUrl = 'https://' + 'https://harbifirsat.com';
+  const siteUrl = 'https://' + 'harbifirsat.com';
 
   const welcomeText = [
     '🔥 *HARBİFIRSAT RESMİ İNDİRİM KANALINA HOŞ GELDİNİZ!*',

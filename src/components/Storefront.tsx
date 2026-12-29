@@ -151,6 +151,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
         <span>✨ Gerçek İndirimin Adresi • Bizi Takip Edin:</span>
         <div className="flex flex-wrap items-center justify-center gap-1.5">
           <a href="https://t.me/harbifirsatTR" target="_blank" rel="noopener noreferrer" className="bg-white text-red-600 hover:bg-slate-100 font-black px-2.5 py-0.5 rounded-full text-[11px]">Telegram</a>
+          <a href="https://whatsapp.com/channel/0029VbE0puB0LKZ5pFutKx1l" target="_blank" rel="noopener noreferrer" className="bg-emerald-500 text-white hover:bg-emerald-600 font-black px-2.5 py-0.5 rounded-full text-[11px]">WhatsApp Kanalı</a>
           <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="bg-white/20 hover:bg-white/30 text-white font-bold px-2.5 py-0.5 rounded-full text-[11px]">Instagram</a>
           <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="bg-white/20 hover:bg-white/30 text-white font-bold px-2.5 py-0.5 rounded-full text-[11px]">Facebook</a>
           <a href="https://x.com" target="_blank" rel="noopener noreferrer" className="bg-white/20 hover:bg-white/30 text-white font-bold px-2.5 py-0.5 rounded-full text-[11px]">X (Twitter)</a>
@@ -272,7 +273,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
             <a href="https://t.me/harbifirsatTR" target="_blank" rel="noopener noreferrer" className="bg-sky-500 hover:bg-sky-600 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
               <span>✈️ Telegram Kanalına Katıl</span>
             </a>
-            <a href="https://https://whatsapp.com" target="_blank" rel="noopener noreferrer" className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
+            <a href="https://whatsapp.com/channel/0029VbE0puB0LKZ5pFutKx1l" target="_blank" rel="noopener noreferrer" className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
               <span>💬 WhatsApp Kanalına Katıl</span>
             </a>
           </div>

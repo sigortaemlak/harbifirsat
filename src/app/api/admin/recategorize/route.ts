@@ -8,7 +8,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Yetkisiz' }, { status: 401 });
   }
   const supabase = getAdminSupabase();
-  const { data: products } = await supabase.from('products').select('id, title, category');
+  const { data: products } = await supabase.from('products').select('id, title, category').limit(5000);
   let updated = 0;
   for (const p of products || []) {
     const newCat = detectSmartCategory(p.title, p.category || 'Ev & Mutfak');

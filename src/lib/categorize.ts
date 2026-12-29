@@ -10,6 +10,7 @@ export const STORE_CATEGORIES = [
   { id: 'Spor & Outdoor', label: '⛺ Spor & Outdoor' },
   { id: 'Kitap & Hobi', label: '📚 Kitap & Hobi' },
   { id: 'Oto & Yapı', label: '🚗 Oto & Yapı' },
+  { id: 'Tatil & Seyahat', label: '🏖️ Tatil & Seyahat' },
 ];
 
 export const AUDIENCE_FILTERS = [
@@ -34,7 +35,21 @@ export const FEATURED_BRANDS = [
 ];
 
 function normTr(s: string): string {
-  return (s || '').replace(/İ/g, 'i').replace(/I/g, 'i').replace(/ı/g, 'i').toLowerCase();
+  return (s || '')
+    .replace(/İ/g, 'i')
+    .replace(/I/g, 'i')
+    .replace(/ı/g, 'i')
+    .replace(/Ş/g, 's')
+    .replace(/ş/g, 's')
+    .replace(/Ğ/g, 'g')
+    .replace(/ğ/g, 'g')
+    .replace(/Ü/g, 'u')
+    .replace(/ü/g, 'u')
+    .replace(/Ö/g, 'o')
+    .replace(/ö/g, 'o')
+    .replace(/Ç/g, 'c')
+    .replace(/ç/g, 'c')
+    .toLowerCase();
 }
 
 export function detectAudience(title: string): 'KADIN' | 'ERKEK' | 'COCUK_BEBEK' | 'UNISEX' {
@@ -47,16 +62,16 @@ export function detectAudience(title: string): 'KADIN' | 'ERKEK' | 'COCUK_BEBEK'
 
 export function detectSmartCategory(title: string, fallback = 'Ev & Yaşam'): string {
   const t = normTr(title);
+  if (/(otel|belgrad|turu|ucak|tatil|seyahat|valiz)/.test(t)) return 'Tatil & Seyahat';
   if (/(silecek|bosch|oto |parkmatik|merdiven|matkap)/.test(t)) return 'Oto & Yapı';
-  if (/(yemek takimi|kahvalti takimi|pasta takimi|catal bicak|porselen|kutahya|tencere|tava|tabak|kahve makinesi|kahve fincan|kahve takim|turk kahvesi|filtre kahve|fincan|bardak|kupa|tost makinesi|espresso|airfryer|carsaf|nevresim|yastik|alez|guneslik|kutu|hurc|masa ortusu|raf ortusu|kesme tahtasi|makas|kepce|ayna|baza|kase|kurulama bezi)/.test(t)) return 'Ev & Yaşam';
   if (/(emzik|biberon|puset|bebek arabasi|mama sandalyesi|kavanoz mama|ana kucagi|yukseltici|park yatak|gogus ucu)/.test(t)) return 'Anne & Bebek';
   if (/(ayakkabi|sneaker|bot|sandalet|terlik|loafer|canta|backpack|waistpack|portfoy|cuzdan|kartlik)/.test(t)) return 'Ayakkabı & Çanta';
   if (/(kol saati|saati|casio|bering|polo club|bileklik|bangle|cuff|bracelet|gozluk|kemer|kolye|kupe)/.test(t)) return 'Saat & Aksesuar';
-  if (/(tisort|t-shirt|gomlek|pantolon|jean|ceket|mont|yelek|kazak|triko|esofman|tayt|sort|elbise|etek|boxer|tanga|string|bustiyer|korse|polar|sweatshirt|bluz|atlet|pijama|bere|sapka|corap|bikini|mayo|hoodie|suveter|polo|hirka|tunik|kaban|trenckot|parka|gecelik|sabahlik|kulot|atki|sal|kapusonlu|bisiklet yaka|slim fit|regular fit|oversize)/.test(t)) return 'Giyim';
+  if (/(tisort|t-shirt|gomlek|pantolon|jean|ceket|mont|yelek|kazak|triko|esofman|tayt|sort|elbise|etek|boxer|tanga|string|bustiyer|korse|polar|sweatshirt|bluz|atlet|pijama|bere|sapka|corap|bikini|mayo|hoodie|suveter|polo|hirka|tunik|kaban|trenckot|parka|gecelik|sabahlik|kulot|atki|sal)/.test(t)) return 'Giyim';
   if (/(iphone|samsung|xiaomi|telefon|kulaklik|earpods|airpods|bilgisayar|laptop|televizyon|monitor|sarj|kablo|ekran koruyucu|akilli saat|bluetooth|hoparlor|pil |alkalin|duracell|ledvance|aplik|senso)/.test(t)) return 'Elektronik';
   if (/(kitap|masal|lego|oyuncak|puzzle|matematik|tonguc|kalem|sinif|insanliginizi|zikkimin)/.test(t)) return 'Kitap & Hobi';
   if (/(kamp|cadir|matara|termos|stanley|eldiven|wristband|band)/.test(t)) return 'Spor & Outdoor';
-  if (/(parfum|krem|serum|sampuan|makyaj|vitamin|omega|kapsul|tablet|yagi|deterjan|bakim|pastil|magnezyum|bromelain|ginseng|dis macunu|vucut spreyi|gummies)/.test(t)) return 'Kozmetik & Bakım';
+  if (/(parfum|krem|serum|sampuan|makyaj|vitamin|omega|kapsul|tablet|yagi|deterjan|bakim|pastil|magnezyum|bromelain|ginseng|dis macunu|vucut spreyi|gummies|rutin seti)/.test(t)) return 'Kozmetik & Bakım';
   return 'Ev & Yaşam';
 }
 

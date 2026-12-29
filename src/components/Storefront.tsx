@@ -10,12 +10,12 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'NEWEST' | 'DISCOUNT' | 'RATING' | 'PRICE_ASC' | 'PRICE_DESC'>('NEWEST');
 
-  const normalizedProducts = useMemo(() => {
-    return initialProducts.map((p) => ({
+  const normalizedProducts: any[] = useMemo(() => {
+    return (initialProducts || []).map((p: any) => ({
       ...p,
       normCat: normalizeCategory(p.category, p.title),
     }));
-  }, [normalizedProducts]);
+  }, [initialProducts]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { ALL: normalizedProducts.length };
@@ -186,11 +186,11 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
           </div>
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             {FEATURED_BRANDS.map((b) => {
-              const isSelected = searchQuery.toLowerCase() === b.keyword.toLowerCase();
+              const isSelected = searchQuery.toLowerCase() === b.key.toLowerCase();
               return (
                 <button
                   key={b.name}
-                  onClick={() => setSearchQuery(isSelected ? '' : b.keyword)}
+                  onClick={() => setSearchQuery(isSelected ? '' : b.key)}
                   className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${isSelected ? "border-red-600 bg-red-50 text-red-600" : "border-slate-200 bg-slate-50 hover:border-slate-300 text-slate-700"}`}
                 >
                   <img

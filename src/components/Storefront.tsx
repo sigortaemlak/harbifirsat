@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { ExternalLink, Search, X, SlidersHorizontal, ArrowRight, Send, ShieldCheck, Star, Flame, Zap, Sparkles, Award } from 'lucide-react';
-import { STORE_CATEGORIES } from '@/lib/categorize';
+import { STORE_CATEGORIES, FEATURED_BRANDS, normalizeCategory } from '@/lib/categorize';
 
 export default function Storefront({ initialProducts }: { initialProducts: any[] }) {
   const [selectedCat, setSelectedCat] = useState<string>('ALL');
@@ -10,25 +10,37 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'NEWEST' | 'DISCOUNT' | 'RATING' | 'PRICE_ASC' | 'PRICE_DESC'>('NEWEST');
 
+  const normalizedProducts = useMemo(() => {
+    return initialProducts.map((p) => ({
+      ...p,
+      normCat: normalizeCategory(p.category, p.title),
+    }));
+  }, [normalizedProducts]);
+
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { ALL: initialProducts.length };
-    for (const p of initialProducts) {
-      const cat = p.category || 'Ev & Mutfak';
-      counts[cat] = (counts[cat] || 0) + 1;
+    const counts: Record<string, number> = { ALL: normalizedProducts.length };
+    for (const p of normalizedProducts) {
+      counts[p.normCat] = (counts[p.normCat] || 0) + 1;
     }
     return counts;
-  }, [initialProducts]);
+  }, [normalizedProducts]);
 
   const flashDeals = useMemo(() => {
-    return [...initialProducts]
-      .filter((p) => Number(p.original_price) > Number(p.price))
-      .sort((a, b) => (Number(b.original_price) - Number(b.price)) / Number(b.original_price) - (Number(a.original_price) - Number(a.price)) / Number(a.original_price))
+    const discounted = normalizedProducts.filter((p) => Number(p.original_price) > Number(p.price));
+    const recentPool = discounted.slice(0, 60);
+    const pool = recentPool.length >= 6 ? recentPool : discounted;
+    return [...pool]
+      .sort((a, b) => {
+        const dA = (Number(a.original_price) - Number(a.price)) / Number(a.original_price);
+        const dB = (Number(b.original_price) - Number(b.price)) / Number(b.original_price);
+        return dB - dA;
+      })
       .slice(0, 6);
   }, [initialProducts]);
 
   const filteredProducts = useMemo(() => {
-    let list = [...initialProducts];
-    if (selectedCat !== 'ALL') list = list.filter((p) => (p.category || 'Ev & Mutfak') === selectedCat);
+    let list = [...normalizedProducts];
+    if (selectedCat !== 'ALL') list = list.filter((p) => p.normCat === selectedCat);
     if (quickFilter === 'FLASH') list = list.filter((p) => Number(p.original_price) > Number(p.price));
     if (quickFilter === 'TOP_RATED') list = list.filter((p) => Number(p.rating || 4.8) >= 4.5);
     if (searchQuery.trim()) {
@@ -47,7 +59,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
       return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
     });
     return list;
-  }, [initialProducts, selectedCat, quickFilter, searchQuery, sortBy]);
+  }, [normalizedProducts, selectedCat, quickFilter, searchQuery, sortBy]);
 
   const renderCard = (item: any, isFlash = false) => {
     const hasDiscount = Number(item.original_price || 0) > Number(item.price || 0);
@@ -67,7 +79,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
           </a>
           <div className="p-3.5 space-y-2">
             <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-              <span className="truncate">{item.category || 'Günün Fırsatı'}</span>
+              <span className="truncate">{item.normCat || item.category || 'Günün Fırsatı'}</span>
               {reviewCount > 0 ? (
                 <div className="flex items-center gap-1 text-amber-500 shrink-0">
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
@@ -162,6 +174,55 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
             <div><p className="text-xs font-black">Canlı Fırsat Kanalı</p><p className="text-[10px] text-red-100">Anında bildirim al →</p></div>
           </a>
         </div>
+        
+        <section className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black text-slate-800">🏷️ Öne Çıkan Markalar (Tek Tıkla Filtrele)</span>
+            {searchQuery && (
+              <button onClick={() => setSearchQuery('')} className="text-[11px] font-bold text-red-600 hover:underline">
+                Filtreyi Temizle ✕
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            {FEATURED_BRANDS.map((b) => {
+              const isSelected = searchQuery.toLowerCase() === b.keyword.toLowerCase();
+              return (
+                <button
+                  key={b.name}
+                  onClick={() => setSearchQuery(isSelected ? '' : b.keyword)}
+                  className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${isSelected ? "border-red-600 bg-red-50 text-red-600" : "border-slate-200 bg-slate-50 hover:border-slate-300 text-slate-700"}`}
+                >
+                  <img
+                    src={`https://google.com{b.domain}&sz=64`}
+                    alt={b.name}
+                    className="w-4 h-4 rounded-xs object-contain"
+                  />
+                  <span>{b.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+                <section className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black text-slate-800">🏷️ Öne Çıkan Markalar</span>
+            {searchQuery && <button onClick={() => setSearchQuery("")} className="text-[11px] font-bold text-red-600">Filtreyi Temizle ✕</button>}
+          </div>
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            {FEATURED_BRANDS.map((b) => {
+              const active = searchQuery.toLowerCase() === b.key;
+              return (
+                <button key={b.name} onClick={() => setSearchQuery(active ? "" : b.key)} className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold ${active ? "border-red-600 bg-red-50 text-red-600" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
+                  <img src={`https://google.com{b.domain}&sz=64`} alt={b.name} className="w-4 h-4 object-contain" />
+                  <span>{b.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         {selectedCat === 'ALL' && !searchQuery && flashDeals.length > 0 && (
           <section className="bg-gradient-to-r from-red-600 via-red-500 to-orange-500 rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between text-white">

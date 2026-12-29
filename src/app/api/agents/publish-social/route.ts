@@ -30,7 +30,24 @@ export async function POST(req: Request) {
 
     const publicSite = 'https://harbifirsat.com';
     const productUrl = `${publicSite}/urun/${product.id}`;
-    const posterUrl = `${publicSite}/api/og-card/${product.id}/poster.jpg?v=${Date.now()}`;
+    const dynamicPosterUrl = `${publicSite}/api/og-card/${product.id}/poster.jpg?v=${Date.now()}`;
+
+    let finalImageUrl = product.image_url;
+    let posterBuffer: ArrayBuffer | null = null;
+    try {
+      const ogRes = await fetch(dynamicPosterUrl);
+      if (ogRes.ok) {
+        posterBuffer = await ogRes.arrayBuffer();
+        const fileName = `social-posters/${product.id}-${Date.now()}.png`;
+        const { error: upErr } = await supabaseAdmin.storage
+          .from('product-images')
+          .upload(fileName, posterBuffer, { contentType: 'image/png', upsert: true });
+        if (!upErr) {
+          const { data: pubData } = supabaseAdmin.storage.from('product-images').getPublicUrl(fileName);
+          if (pubData?.publicUrl) finalImageUrl = pubData.publicUrl;
+        }
+      }
+    } catch {}
 
     const discount =
       product.original_price && Number(product.original_price) > Number(product.price)
@@ -45,17 +62,16 @@ export async function POST(req: Request) {
     const results: string[] = [];
     const errors: string[] = [];
 
-    // 1. Telegram Kanal Gönderimi (Bağımsız blok - Make.com'u asla engellemez)
     if (settings?.telegram_bot_token && settings?.telegram_chat_id) {
       try {
         const tgHost = ['api', 'telegram', 'org'].join('.');
-        let imgRes = await fetch(posterUrl).catch(() => null);
-        if (!imgRes || !imgRes.ok) {
-          imgRes = await fetch(product.image_url).catch(() => null);
+        let imgBlob: Blob | null = posterBuffer ? new Blob([posterBuffer], { type: 'image/png' }) : null;
+        if (!imgBlob) {
+          const fallbackRes = await fetch(finalImageUrl).catch(() => null);
+          if (fallbackRes && fallbackRes.ok) imgBlob = await fallbackRes.blob();
         }
 
-        if (imgRes && imgRes.ok) {
-          const imgBlob = await imgRes.blob();
+        if (imgBlob) {
           const formData = new FormData();
           formData.append('chat_id', settings.telegram_chat_id.trim());
           formData.append('photo', imgBlob, 'firsat.png');
@@ -77,21 +93,22 @@ export async function POST(req: Request) {
       }
     }
 
-    // 2. Make.com Webhook (Instagram, Facebook, X/Buffer)
     if (settings?.webhook_url) {
       try {
+        const fullCaption = `${captionText.trim()}\n\n🛒 Hemen İncele: ${productUrl}`;
         const whRes = await fetch(settings.webhook_url.trim(), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            title: product.title,
+            id: String(product.id),
+            title: String(product.title || ''),
             price: `${Number(product.price).toLocaleString('tr-TR')} TL`,
             original_price: product.original_price,
             discount_percent: discount,
             category: product.category,
-            caption: `${captionText.trim()}\n\n🛒 Hemen İncele: ${productUrl}`,
+            caption: fullCaption,
             product_url: productUrl,
-            poster_image_url: posterUrl,
+            poster_image_url: finalImageUrl,
             raw_image_url: product.image_url,
           }),
         });
@@ -115,7 +132,7 @@ export async function POST(req: Request) {
     await supabaseAdmin.from('agent_logs').insert([
       {
         agent_name: 'Sosyal Medya Dağıtım Ajanı',
-        action_summary: `"${String(product.title).slice(0, 35)}..." afişi ile şurada paylaşıldı: ${results.join(', ')}`,
+        action_summary: `"${String(product.title).slice(0, 35)}..." paylaşıldı: ${results.join(', ')}`,
         items_processed: 1,
       },
     ]);

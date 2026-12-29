@@ -307,11 +307,7 @@ export default function AdminPage() {
     });
     if (res.ok) {
       setStatus('✅ Fırsat onaylandı ve canlı vitrine alındı!');
-      if (socialForm.auto_publish_on_approve) {
-        await handlePublishSocial(id);
-      } else {
-        loadDashboard();
-      }
+      loadDashboard();
     }
   };
 

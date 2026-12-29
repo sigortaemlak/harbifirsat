@@ -71,7 +71,7 @@ async function scanSingleXmlSource(src: any, supabaseAdmin: any, parser: XMLPars
       .sort((a, b) => b.discountPct - a.discountPct);
 
     for (const entry of discountedItems) {
-      if (addedFromStore >= 3) break;
+      if (addedFromStore >= 5) break;
       const { item, listPrice, salePrice } = entry;
       const title = String(item.title || item['g:title'] || item.ad || item.baslik || '').trim();
       const link = String(item.link?.['@_href'] || item.link || item['g:link'] || item.url || '').trim();
@@ -128,20 +128,28 @@ export async function GET(req: Request) {
     const { data: dbSources } = await supabaseAdmin.from('scout_sources').select('*').eq('is_active', true);
     if (dbSources && dbSources.length > 0) {
       const parser = new XMLParser({ ignoreAttributes: false });
-      const randomSix = [...dbSources].sort(() => Math.random() - 0.5).slice(0, 4);
+      const randomSix = [...dbSources].sort(() => Math.random() - 0.5).slice(0, 10);
       const results = await Promise.all(randomSix.map((src) => scanSingleXmlSource(src, supabaseAdmin, parser)));
       totalAdded += results.reduce((sum, n) => sum + n, 0);
     }
 
     // 2. Amazon Türkiye Çok Satanlar (Gerçek üstü çizili indirimli 3 ürün)
     const scraperKey = process.env.SCRAPER_API_KEY;
-    if (scraperKey && totalAdded === 0) {
+    if (scraperKey) {
       const amzHost = ['www', 'amazon', 'com', 'tr'].join('.');
       const categoryUrls = [
-        { url: `https://${amzHost}/gp/bestsellers/electronics`, cat: 'Elektronik' },
-        { url: `https://${amzHost}/gp/bestsellers/kitchen`, cat: 'Ev & Mutfak' },
-        { url: `https://${amzHost}/gp/bestsellers/hpc`, cat: 'Kişisel Bakım' },
-        { url: `https://${amzHost}/gp/bestsellers/sports`, cat: 'Spor & Outdoor' },
+        { url: `https://${amzHost}/gp/bestsellers/electronics`, cat: "Elektronik" },
+        { url: `https://${amzHost}/gp/bestsellers/computers`, cat: "Elektronik" },
+        { url: `https://${amzHost}/gp/bestsellers/kitchen`, cat: "Ev & Mutfak" },
+        { url: `https://${amzHost}/gp/bestsellers/home`, cat: "Ev & Mutfak" },
+        { url: `https://${amzHost}/gp/bestsellers/apparel`, cat: "Ayakkabı & Moda" },
+        { url: `https://${amzHost}/gp/bestsellers/shoes`, cat: "Ayakkabı & Moda" },
+        { url: `https://${amzHost}/gp/bestsellers/beauty`, cat: "Kozmetik & Bakım" },
+        { url: `https://${amzHost}/gp/bestsellers/hpc`, cat: "Kozmetik & Bakım" },
+        { url: `https://${amzHost}/gp/bestsellers/baby`, cat: "Anne & Bebek" },
+        { url: `https://${amzHost}/gp/bestsellers/toys`, cat: "Kitap & Hobi" },
+        { url: `https://${amzHost}/gp/bestsellers/books`, cat: "Kitap & Hobi" },
+        { url: `https://${amzHost}/gp/bestsellers/automotive`, cat: "Oto & Yapı" },
       ];
 
       const chosen = categoryUrls[Math.floor(Math.random() * categoryUrls.length)];

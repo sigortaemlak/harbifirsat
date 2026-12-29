@@ -1,38 +1,38 @@
 export const STORE_CATEGORIES = [
   { id: 'ALL', label: '🔥 Tüm Fırsatlar' },
-  { id: 'Elektronik & Teknoloji', label: '📱 Elektronik' },
+  { id: 'Elektronik', label: '📱 Elektronik' },
   { id: 'Ev & Mutfak', label: '🏠 Ev & Mutfak' },
   { id: 'Ayakkabı & Moda', label: '👟 Ayakkabı & Moda' },
-  { id: 'Kozmetik & Kişisel Bakım', label: '💄 Kozmetik & Bakım' },
-  { id: 'Anne, Bebek & Oyuncak', label: '🧸 Anne & Bebek' },
-  { id: 'Kitap, Hobi & Yaşam', label: '📚 Kitap & Hobi' },
+  { id: 'Kozmetik & Bakım', label: '💄 Kozmetik & Bakım' },
+  { id: 'Anne & Bebek', label: '🧸 Anne & Bebek' },
+  { id: 'Kitap & Hobi', label: '📚 Kitap & Hobi' },
+  { id: 'Oto & Yapı', label: '🚗 Oto & Yapı' },
   { id: 'Tatil & Seyahat', label: '🏖️ Tatil & Seyahat' },
 ];
 
+export const FEATURED_BRANDS = [
+  { name: 'Nike', key: 'nike', domain: 'nike.com' },
+  { name: 'adidas', key: 'adidas', domain: 'adidas.com' },
+  { name: 'Puma', key: 'puma', domain: 'puma.com' },
+  { name: 'Under Armour', key: 'under armour', domain: 'underarmour.com' },
+  { name: 'Columbia', key: 'columbia', domain: 'columbia.com' },
+  { name: 'Koton', key: 'koton', domain: 'koton.com' },
+  { name: 'Levi’s', key: 'levi', domain: 'levi.com' },
+  { name: 'Philips', key: 'philips', domain: 'philips.com.tr' },
+  { name: 'Stanley', key: 'stanley', domain: 'stanley1913.com' },
+  { name: 'Kütahya Porselen', key: 'kütahya', domain: 'kutahyaporselen.com' },
+  { name: 'Apple', key: 'apple', domain: 'apple.com' },
+];
+
 export function detectSmartCategory(title: string, fallback = 'Ev & Mutfak'): string {
-  const t = title.toLowerCase();
-
-  if (/(kitap|roman|masal|hikaye|öykü|şiir|deneme|lego|oyuncak|puzzle|yapboz|kutu oyunu|hobi|gitar|piyano)/.test(t)) {
-    return 'Kitap & Hobi';
-  }
-  if (/(bebek|çocuk|emzik|biberon|bebek arabası|puset|mama|bez|çocuk tişört|kız bebek|erkek bebek)/.test(t)) {
-    return 'Anne & Bebek';
-  }
-  if (/(otel|tur |turu|uçak|bilet|tatil|seyahat|valiz|bavul|kamp|çadır|uyku tulumu|deniz şortu|bikini|mayo|kayak)/.test(t)) {
-    return 'Tatil & Seyahat';
-  }
-  if (/(parfüm|krem|serum|şampuan|makyaj|ruj|rimel|fondöten|vitamin|omega|kapsül|tablet|takviye|kantaron|yağı|deterjan|bakım|sabun|losyon|güneş kremi)/.test(t)) {
-    return 'Kozmetik & Bakım';
-  }
-  if (/(iphone|samsung|xiaomi|telefon|kulaklık|earpods|airpods|bilgisayar|laptop|tablet|televizyon|tv|monitör|klavye|mouse|şarj|kablo|ekran koruyucu|kamera|akıllı saat|bluetooth|hoparlör|pil |alkalin|ledvance|ampul|aydınlatma)/.test(t)) {
-    return 'Elektronik';
-  }
-  if (/(ayakkabı|sneaker|bot|çizme|sandalet|terlik|tişört|t-shirt|gömlek|pantolon|jean|ceket|mont|kaban|yelek|kazak|triko|eşofman|tayt|şort|elbise|etek|iç giyim|boxer|tanga|sütyen|büstiyer|korse|çanta|cüzdan|kartlık|kemer|kol saati|saat |gözlük|bileklik|takı|polar|sweatshirt)/.test(t)) {
-    return 'Ayakkabı & Moda';
-  }
-  if (/(tencere|tava|tabak|yemek takımı|kahve|fincan|bardak|termos|stanley|tost makinesi|espresso|airfryer|süpürge|ütü|blender|mikser|çarşaf|nevresim|yastık|perde|güneşlik|halı|kutu|makas|kepçe|mutfak|banyo|dekorasyon)/.test(t)) {
-    return 'Ev & Mutfak';
-  }
-
+  const t = (title || '').toLowerCase();
+  if (/(silecek|bosch|oto |parkmatik|merdiven|matkap)/.test(t)) return 'Oto & Yapı';
+  if (/(kitap|masal|lego|oyuncak|puzzle|matematik|tonguç|kalem|sınıf)/.test(t)) return 'Kitap & Hobi';
+  if (/(bebek|çocuk|emzik|biberon|puset|baston|mama|ana kucağı|yükseltici|park yatak)/.test(t)) return 'Anne & Bebek';
+  if (/(otel|turu|uçak|tatil|seyahat|valiz|kamp|çadır|deniz şortu|bikini|mayo|kayak)/.test(t)) return 'Tatil & Seyahat';
+  if (/(parfüm|krem|serum|şampuan|makyaj|vitamin|omega|kapsül|tablet|yağı|deterjan|bakım|pastil|magnezyum|bromelain|ginseng|diş macunu|vücut spreyi|gummies)/.test(t)) return 'Kozmetik & Bakım';
+  if (/(iphone|samsung|xiaomi|telefon|kulaklık|earpods|airpods|bilgisayar|laptop|televizyon|monitör|şarj|kablo|ekran koruyucu|akıllı saat|bluetooth|hoparlör|pil |alkalin|duracell|ledvance|aplik|sensö)/.test(t)) return 'Elektronik';
+  if (/(ayakkabı|sneaker|bot|sandalet|terlik|loafer|tişört|t-shirt|gömlek|pantolon|jean|ceket|mont|yelek|kazak|triko|eşofman|tayt|şort|elbise|etek|boxer|tanga|string|büstiyer|korse|çanta|cüzdan|kartlık|saat|casio|bering|polo club|bileklik|bangle|cuff|bracelet|polar|sweatshirt|bluz|atlet|pijama|bere|şapka|çorap|eldiven|matara)/.test(t)) return 'Ayakkabı & Moda';
+  if (/(tencere|tava|tabak|yemek takımı|kahvaltı takımı|çatal bıçak|kahve|fincan|bardak|kupa|termos|stanley|tost makinesi|espresso|airfryer|çarşaf|nevresim|yastık|alez|güneşlik|kutu|hurç|masa örtüsü|raf örtüsü|kesme tahtası|makas|kepçe|ayna|baza|kase)/.test(t)) return 'Ev & Mutfak';
   return fallback || 'Ev & Mutfak';
 }

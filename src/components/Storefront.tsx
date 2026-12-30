@@ -24,7 +24,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
       });
     } catch {}
   };
-  const [quickFilter, setQuickFilter] = useState<'ALL' | 'FLASH' | 'TOP_RATED'>('ALL');
+  const [quickFilter, setQuickFilter] = useState<'NEW' | 'FLASH' | 'TOP_RATED'>('FLASH');
   const [showAllFlash, setShowAllFlash] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'NEWEST' | 'DISCOUNT' | 'RATING' | 'PRICE_ASC' | 'PRICE_DESC'>('NEWEST');
@@ -44,32 +44,48 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
     return counts;
   }, [normalizedProducts]);
 
-  const allFlashDeals = useMemo(() => {
-    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    const recentDiscounted = normalizedProducts.filter((p) => {
-      const hasDisc = Number(p.original_price) > Number(p.price);
-      if (!hasDisc) return false;
-      const created = p.created_at ? new Date(p.created_at).getTime() : Date.now();
-      return created >= thirtyDaysAgo;
-    });
-    const pool = recentDiscounted.length > 0 ? recentDiscounted : normalizedProducts.filter((p) => Number(p.original_price) > Number(p.price));
-    return [...pool].sort((a, b) => {
-      const dA = (Number(a.original_price) - Number(a.price)) / Number(a.original_price);
-      const dB = (Number(b.original_price) - Number(b.price)) / Number(b.original_price);
-      return dB - dA;
-    });
-  }, [normalizedProducts]);
+  const allShowcaseDeals = useMemo(() => {
+    const getDisc = (p: any) => {
+      const o = Number(p.original_price || 0);
+      const c = Number(p.price || 0);
+      return o > c ? ((o - c) / o) * 100 : 0;
+    };
+
+    if (quickFilter === 'NEW') {
+      const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
+      const todayItems = normalizedProducts.filter((p) => {
+        const created = p.created_at ? new Date(p.created_at).getTime() : 0;
+        return created >= oneDayAgo;
+      });
+      const pool = todayItems.length > 0 ? todayItems : normalizedProducts.slice(0, 24);
+      return [...pool].sort((a, b) => getDisc(b) - getDisc(a));
+    }
+
+    if (quickFilter === 'TOP_RATED') {
+      const verifiedRated = normalizedProducts.filter(
+        (p) => Number(p.review_count || 0) > 0 && Number(p.rating || 0) >= 4.8
+      );
+      const fallbackRated = normalizedProducts.filter((p) => Number(p.rating || 0) >= 4.8);
+      const pool = verifiedRated.length > 0 ? verifiedRated : fallbackRated;
+      return [...pool].sort((a, b) => {
+        const rDiff = Number(b.rating || 0) - Number(a.rating || 0);
+        if (rDiff !== 0) return rDiff;
+        return Number(b.review_count || 0) - Number(a.review_count || 0);
+      });
+    }
+
+    const over50 = normalizedProducts.filter((p) => getDisc(p) >= 50);
+    return [...over50].sort((a, b) => getDisc(b) - getDisc(a));
+  }, [normalizedProducts, quickFilter]);
 
   const flashDeals = useMemo(() => {
-    return showAllFlash ? allFlashDeals : allFlashDeals.slice(0, 6);
-  }, [allFlashDeals, showAllFlash]);
+    return showAllFlash ? allShowcaseDeals : allShowcaseDeals.slice(0, 8);
+  }, [allShowcaseDeals, showAllFlash]);
 
   const filteredProducts = useMemo(() => {
     let list = [...normalizedProducts];
     if (selectedCat !== 'ALL') list = list.filter((p) => p.normCat === selectedCat);
     if (selectedAudience !== 'ALL') list = list.filter((p) => detectAudience(p.title || '') === selectedAudience);
-    if (quickFilter === 'FLASH') list = list.filter((p) => Number(p.original_price) > Number(p.price));
-    if (quickFilter === 'TOP_RATED') list = list.filter((p) => Number(p.review_count || 0) > 0 && Number(p.rating || 0) >= 4.5);
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter((p) => String(p.title || '').toLowerCase().includes(q) || String(p.category || '').toLowerCase().includes(q));
@@ -168,7 +184,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <a href="/" onClick={() => { setSelectedCat('ALL'); setQuickFilter('ALL'); }} className="flex items-center gap-2.5">
+          <a href="/" onClick={() => { setSelectedCat('ALL'); setQuickFilter('FLASH'); setShowAllFlash(false); }} className="flex items-center gap-2.5">
             <img src="/logo.png" alt="HarbiFırsat" style={{ height: '42px', width: 'auto' }} />
             <div>
               <span className="font-black text-2xl tracking-tight text-slate-900">harbi<span className="text-red-600">fırsat</span></span>
@@ -221,24 +237,48 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-7">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <button onClick={() => { setSelectedCat('ALL'); setQuickFilter('ALL'); setSortBy('NEWEST'); }} className={`border rounded-2xl p-3 flex items-center gap-3 text-left transition-all ${quickFilter === 'ALL' && sortBy === 'NEWEST' ? 'bg-red-50/50 border-red-500 ring-2 ring-red-500/20' : 'bg-white hover:border-red-500 border-slate-200'}`}>
+          <button
+            type="button"
+            onClick={() => { setQuickFilter('NEW'); setShowAllFlash(false); }}
+            className={`border rounded-2xl p-3 flex items-center gap-3 text-left transition-all cursor-pointer ${
+              quickFilter === 'NEW'
+                ? 'bg-red-50 border-red-600 ring-2 ring-red-600/20'
+                : 'bg-white hover:border-red-500 border-slate-200'
+            }`}
+          >
             <div className="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0"><Sparkles className="w-5 h-5" /></div>
-            <div><p className="text-xs font-black">Günün Yenileri</p><p className="text-[10px] text-slate-500">Az önce eklenenler</p></div>
+            <div><p className="text-xs font-black">Günün Yenileri</p><p className="text-[10px] text-slate-500">Bugün eklenen fırsatlar</p></div>
           </button>
-          <button onClick={() => { setQuickFilter('FLASH'); setSortBy('DISCOUNT'); }} className={`border rounded-2xl p-3 flex items-center gap-3 text-left transition-all ${quickFilter === 'FLASH' ? 'bg-orange-50/50 border-orange-500 ring-2 ring-orange-500/20' : 'bg-white hover:border-orange-500 border-slate-200'}`}>
+          <button
+            type="button"
+            onClick={() => { setQuickFilter('FLASH'); setShowAllFlash(false); }}
+            className={`border rounded-2xl p-3 flex items-center gap-3 text-left transition-all cursor-pointer ${
+              quickFilter === 'FLASH'
+                ? 'bg-orange-50 border-orange-600 ring-2 ring-orange-600/20'
+                : 'bg-white hover:border-orange-500 border-slate-200'
+            }`}
+          >
             <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0"><Flame className="w-5 h-5" /></div>
-            <div><p className="text-xs font-black">Flaş İndirimler</p><p className="text-[10px] text-slate-500">En yüksek oranlar</p></div>
+            <div><p className="text-xs font-black">Flaş İndirimler</p><p className="text-[10px] text-slate-500">%50 ve üzeri indirimler</p></div>
           </button>
-          <button onClick={() => { setQuickFilter('TOP_RATED'); setSortBy('RATING'); }} className={`border rounded-2xl p-3 flex items-center gap-3 text-left transition-all ${quickFilter === 'TOP_RATED' ? 'bg-amber-50/50 border-amber-500 ring-2 ring-amber-500/20' : 'bg-white hover:border-amber-500 border-slate-200'}`}>
+          <button
+            type="button"
+            onClick={() => { setQuickFilter('TOP_RATED'); setShowAllFlash(false); }}
+            className={`border rounded-2xl p-3 flex items-center gap-3 text-left transition-all cursor-pointer ${
+              quickFilter === 'TOP_RATED'
+                ? 'bg-amber-50 border-amber-600 ring-2 ring-amber-600/20'
+                : 'bg-white hover:border-amber-500 border-slate-200'
+            }`}
+          >
             <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></div>
-            <div><p className="text-xs font-black">Yüksek Puanlılar</p><p className="text-[10px] text-slate-500">4.5+ Yıldızlı ürünler</p></div>
+            <div><p className="text-xs font-black">Yüksek Puanlılar</p><p className="text-[10px] text-slate-500">4.8+ Yıldızlı ürünler</p></div>
           </button>
-          <a href="https://t.me/harbifirsatTR" target="_blank" rel="noopener noreferrer" className="bg-gradient-to-r from-red-600 to-orange-500 text-white rounded-2xl p-3 flex items-center gap-3">
+          <a href="https://t.me" target="_blank" rel="noopener noreferrer" className="bg-gradient-to-r from-red-600 to-orange-500 text-white rounded-2xl p-3 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0"><Zap className="w-5 h-5" /></div>
             <div><p className="text-xs font-black">Canlı Fırsat Kanalı</p><p className="text-[10px] text-red-100">Anında bildirim al →</p></div>
           </a>
         </div>
-        
+
         <section className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black text-slate-800">🏷️ Öne Çıkan Markalar</span>
@@ -260,10 +300,16 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
         {selectedCat === 'ALL' && !searchQuery && flashDeals.length > 0 && (
           <section className="bg-gradient-to-r from-red-600 via-red-500 to-orange-500 rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between text-white">
-              <div className="flex items-center gap-2"><Zap className="w-6 h-6 fill-amber-300 text-amber-300" /><h2 className="text-lg font-black">Flaş Fırsat Ürünleri</h2></div>
-              <button type="button" onClick={() => setShowAllFlash((v) => !v)} className="text-xs font-black bg-white hover:bg-slate-100 text-red-600 px-3.5 py-1.5 rounded-full flex items-center gap-1 cursor-pointer">{showAllFlash ? 'Daralt ↑' : `Tümünü Gör (${allFlashDeals.length})`} {!showAllFlash && <ArrowRight className="w-3.5 h-3.5" />}</button>
+              <div className="flex items-center gap-2"><Zap className="w-6 h-6 fill-amber-300 text-amber-300" /><h2 className="text-lg font-black">
+                  {quickFilter === 'NEW'
+                    ? 'Günün Yenileri (İndirim Sıralı)'
+                    : quickFilter === 'TOP_RATED'
+                    ? 'Yüksek Puanlı Fırsatlar (4.8+)'
+                    : 'Flaş Fırsat Ürünleri (%50+ İndirim)'}
+                </h2></div>
+              <button type="button" onClick={() => setShowAllFlash((v) => !v)} className="text-xs font-black bg-white hover:bg-slate-100 text-red-600 px-3.5 py-1.5 rounded-full flex items-center gap-1 cursor-pointer">{showAllFlash ? 'Daralt ↑' : `Tümünü Gör (${allShowcaseDeals.length})`} {!showAllFlash && <ArrowRight className="w-3.5 h-3.5" />}</button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5">
               {flashDeals.map((item) => renderCard(item, true))}
             </div>
           </section>

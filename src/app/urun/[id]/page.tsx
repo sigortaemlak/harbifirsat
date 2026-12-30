@@ -57,6 +57,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       priceCurrency: 'TRY',
       price: price.toFixed(2),
       priceValidUntil: '2027-12-31',
+      validFrom: product.created_at ? new Date(product.created_at).toISOString() : '2026-01-01T00:00:00+03:00',
       itemCondition: schemaBase + '/NewCondition',
       availability: product.is_active === false ? schemaBase + '/OutOfStock' : schemaBase + '/InStock',
       seller: { '@type': 'Organization', name: 'HarbiFırsat' },

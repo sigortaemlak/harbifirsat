@@ -213,15 +213,15 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-7">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <button onClick={() => { setSelectedCat('ALL'); setQuickFilter('ALL'); setSortBy('NEWEST'); }} className="bg-white hover:border-red-500 border border-slate-200 rounded-2xl p-3 flex items-center gap-3 text-left">
+          <button onClick={() => { setSelectedCat('ALL'); setQuickFilter('ALL'); setSortBy('NEWEST'); document.getElementById('ana-vitrin')?.scrollIntoView({ behavior: 'smooth' }); }} className={`border rounded-2xl p-3 flex items-center gap-3 text-left transition-all ${quickFilter === 'ALL' && sortBy === 'NEWEST' ? 'bg-red-50/50 border-red-500 ring-2 ring-red-500/20' : 'bg-white hover:border-red-500 border-slate-200'}`}>
             <div className="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0"><Sparkles className="w-5 h-5" /></div>
             <div><p className="text-xs font-black">Günün Yenileri</p><p className="text-[10px] text-slate-500">Az önce eklenenler</p></div>
           </button>
-          <button onClick={() => { setQuickFilter('FLASH'); setSortBy('DISCOUNT'); }} className="bg-white hover:border-orange-500 border border-slate-200 rounded-2xl p-3 flex items-center gap-3 text-left">
+          <button onClick={() => { setQuickFilter('FLASH'); setSortBy('DISCOUNT'); document.getElementById('ana-vitrin')?.scrollIntoView({ behavior: 'smooth' }); }} className={`border rounded-2xl p-3 flex items-center gap-3 text-left transition-all ${quickFilter === 'FLASH' ? 'bg-orange-50/50 border-orange-500 ring-2 ring-orange-500/20' : 'bg-white hover:border-orange-500 border-slate-200'}`}>
             <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0"><Flame className="w-5 h-5" /></div>
             <div><p className="text-xs font-black">Flaş İndirimler</p><p className="text-[10px] text-slate-500">En yüksek oranlar</p></div>
           </button>
-          <button onClick={() => { setQuickFilter('TOP_RATED'); setSortBy('RATING'); }} className="bg-white hover:border-amber-500 border border-slate-200 rounded-2xl p-3 flex items-center gap-3 text-left">
+          <button onClick={() => { setQuickFilter('TOP_RATED'); setSortBy('RATING'); document.getElementById('ana-vitrin')?.scrollIntoView({ behavior: 'smooth' }); }} className={`border rounded-2xl p-3 flex items-center gap-3 text-left transition-all ${quickFilter === 'TOP_RATED' ? 'bg-amber-50/50 border-amber-500 ring-2 ring-amber-500/20' : 'bg-white hover:border-amber-500 border-slate-200'}`}>
             <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0"><Award className="w-5 h-5" /></div>
             <div><p className="text-xs font-black">Yüksek Puanlılar</p><p className="text-[10px] text-slate-500">4.5+ Yıldızlı ürünler</p></div>
           </button>
@@ -253,7 +253,7 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
           <section className="bg-gradient-to-r from-red-600 via-red-500 to-orange-500 rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between text-white">
               <div className="flex items-center gap-2"><Zap className="w-6 h-6 fill-amber-300 text-amber-300" /><h2 className="text-lg font-black">Flaş Fırsat Ürünleri</h2></div>
-              <button onClick={() => setSortBy('DISCOUNT')} className="text-xs font-black bg-white text-red-600 px-3 py-1.5 rounded-full flex items-center gap-1">Tümünü Gör <ArrowRight className="w-3.5 h-3.5" /></button>
+              <button onClick={() => { setQuickFilter('FLASH'); setSortBy('DISCOUNT'); document.getElementById('ana-vitrin')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-xs font-black bg-white hover:bg-slate-100 text-red-600 px-3 py-1.5 rounded-full flex items-center gap-1 cursor-pointer">Tümünü Gör <ArrowRight className="w-3.5 h-3.5" /></button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
               {flashDeals.map((item) => renderCard(item, true))}
@@ -261,25 +261,9 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
           </section>
         )}
 
-        <section className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border border-slate-800 shadow-sm">
-          <div className="space-y-1 text-center sm:text-left">
-            <div className="inline-flex items-center gap-1.5 bg-red-600/20 text-red-400 border border-red-500/30 text-[11px] font-black px-2.5 py-0.5 rounded-full">
-              <span>⚡ ANLIK FLAŞ İNDİRİM BİLDİRİMİ</span>
-            </div>
-            <h3 className="text-sm sm:text-base font-black">Stoklar Tükenmeden Cebine Bildirim Gelsin!</h3>
-            <p className="text-xs text-slate-300">Hatalı fiyat ve %50+ indirimleri kaçırmamak için ücretsiz kanallarımıza katıl.</p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
-            <a href="https://t.me/harbifirsatTR" target="_blank" rel="noopener noreferrer" className="bg-sky-500 hover:bg-sky-600 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
-              <span>✈️ Telegram Kanalına Katıl</span>
-            </a>
-            <a href="https://whatsapp.com/channel/0029VbE0puB0LKZ5pFutKx1l" target="_blank" rel="noopener noreferrer" className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all">
-              <span>💬 WhatsApp Kanalına Katıl</span>
-            </a>
-          </div>
-        </section>
+        
 
-        <section className="space-y-4">
+        <section id="ana-vitrin" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80">
             <div className="flex items-center gap-2">
               <Flame className="w-5 h-5 text-red-600" />
@@ -300,6 +284,17 @@ export default function Storefront({ initialProducts }: { initialProducts: any[]
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {filteredProducts.map((item) => renderCard(item, false))}
+          </div>
+        </section>
+
+        <section className="bg-slate-900 text-white rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 border border-slate-800">
+          <div className="flex items-center gap-2 text-center sm:text-left">
+            <span className="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md shrink-0">⚡ CANLI BİLDİRİM</span>
+            <p className="text-xs font-bold text-slate-200">Stoklar tükenmeden anlık indirim bildirimleri için kanallarımıza katılın:</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <a href="https://t.me/harbifirsatTR" target="_blank" rel="noopener noreferrer" className="bg-sky-500 hover:bg-sky-600 text-white font-black text-xs px-3 py-1.5 rounded-lg">✈️ Telegram</a>
+            <a href="https://whatsapp.com/channel/0029VbE0puB0LKZ5pFutKx1l" target="_blank" rel="noopener noreferrer" className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-3 py-1.5 rounded-lg">💬 WhatsApp Kanalı</a>
           </div>
         </section>
       </main>
